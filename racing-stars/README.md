@@ -24,6 +24,9 @@ Open `games-main`, then the **`racing-stars`** folder, and double-click **`index
 If that opens a text editor instead, open the `dist` folder and double-click **`RacingStars.html`**. If it still
 won't open in a browser, right-click the file and choose **Open With → Google Chrome** (or Safari, or Edge).
 
+The title screen shows **Version 2.0 · World Tour edition** at the bottom. If you see a different screen (for
+example no **World Tour** button in the menu), you have opened an older copy: see **Troubleshooting** below.
+
 Tips:
 - **Chrome** or **Edge** gives the smoothest game. Safari works too.
 - Click once anywhere to turn on the sound (browsers only allow sound after a click). **M** turns it on and off.
@@ -83,6 +86,20 @@ each racer keeps their own coins, cars, gear and records.
   tyre squeal, rival cars passing by, echo in tunnels and music.
 
 ![Tokyo](docs/tokyo.png)
+
+## 🧰 Troubleshooting
+
+**I see an old version (no World Tour, Quick race or Driver locker).** An older copy of the game is being opened.
+1. Close every browser tab that has the game open.
+2. In **Downloads**, delete any old `RacingStars.html`, `games-main` or `racing-stars` folders, and old ZIP files
+   (including ones with names like `games-main (1).zip`).
+3. Download the ZIP again from this page, unzip it, and open `games-main` → `racing-stars` → `index.html`.
+4. Check that the title screen says **Version 2.0**.
+
+**Nothing happens when I click Start.** Open `dist/RacingStars.html` directly, in Chrome, Edge or Safari.
+
+**No sound.** Click once on the page (browsers block sound until you click), and press **M** if the speaker
+icon at the bottom left is crossed out.
 
 ## 💾 Where are the saves?
 

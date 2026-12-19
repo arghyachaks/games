@@ -1,6 +1,6 @@
 {
   "name": "racing-stars",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Racing Stars - a 3D browser racing game",
   "scripts": {
     "build": "node build.mjs",
