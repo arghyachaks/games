@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Racing Stars</title>
+<meta name="claude:search" content="A 3D car racing game for kids played in the browser. Players make a racer profile, pick and paint a car in a 3D garage with full specs, then race five computer drivers around a grand prix circuit by day, sunset or night, in clear weather or rain. Arcade racing with nitro, drifting, laps, coins, car unlocks and a family leaderboard.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<button id="snd" class="snd" title="Sound on/off (M)" aria-label="Sound on or off">🔊</button>
+<button id="help-btn" class="helpbtn" title="How to play (H)" aria-label="How to play">?</button>
+
+<!-- title -->
+<section id="s-title" class="screen">
+  <div class="title-top">
+    <div class="logo"><span class="l1">RACING</span><span class="l2">STARS</span></div>
+    <p class="tag">Pick your car. Beat the rivals. Become a champion.</p>
+  </div>
+  <div class="title-bottom">
+    <button class="big pulse" id="btn-start">Start ▶</button>
+    <p class="help">Click <b>Start</b> or press <b>Enter</b>. Press <b>?</b> (bottom left) any time for help.</p>
+  </div>
+</section>
+
+<!-- players -->
+<section id="s-players" class="screen hidden">
+  <h1>Who's racing?</h1>
+  <p class="help">Click your racer card to play. New here? Click <b>＋ New racer</b>. Every racer keeps their own coins, cars, points and records on this laptop.</p>
+  <div id="player-list" class="player-list"></div>
+  <div id="new-player" class="panel modal hidden">
+    <h2>New racer</h2>
+    <label>Name<input id="np-name" maxlength="14" placeholder="Your name" autocomplete="off"></label>
+    <div class="label">Pick a driver</div>
+    <div id="np-presets" class="presets"></div>
+    <div class="label">Then change anything you like</div>
+    <div class="np-look">
+      <div class="np-prev" id="np-prev"></div>
+      <div class="np-opts">
+        <div class="label">Face</div><div id="np-face" class="chips"></div>
+        <div class="label">Skin</div><div id="np-skin" class="chips"></div>
+        <div class="label">Hair</div><div id="np-hair" class="chips"></div>
+        <div class="label">Hair colour</div><div id="np-hcol" class="chips"></div>
+        <div class="label">Eyes</div><div id="np-eyes" class="chips"></div>
+      </div>
+    </div>
+    <div class="label">Your colour</div>
+    <div id="np-colors" class="chips"></div>
+    <p class="help left">Buy caps, race suits, glasses and more for your driver later in the <b>Driver locker</b>. You start with 200 coins and 3 cars. Earn stars and coins in the World Tour to buy faster cars and upgrades.</p>
+    <div class="row"><button id="np-cancel" class="ghost">Cancel</button><button id="np-ok" class="primary">Let's go!</button></div>
+  </div>
+</section>
+
+<!-- main menu -->
+<section id="s-menu" class="screen hidden">
+  <div class="topbar"><div class="who" id="menu-who"></div><div class="coins" id="menu-coins"></div></div>
+  <div class="logo small"><span class="l1">RACING</span><span class="l2">STARS</span></div>
+  <div class="menu-buttons">
+    <button class="big pulse" id="btn-tour">🌍 World Tour <small id="tour-stars"></small></button>
+    <div class="menu-row">
+      <button class="big alt half" id="btn-race">🏁 Quick race</button>
+      <button class="big alt half" id="btn-daily">📅 Daily challenge <small id="daily-tag"></small></button>
+    </div>
+    <div class="menu-row">
+      <button class="big alt half" id="btn-garage">🚗 Garage</button>
+      <button class="big alt half" id="btn-locker">🧢 Driver locker</button>
+    </div>
+    <div class="menu-row">
+      <button class="ghost" id="btn-records">📊 Records</button>
+      <button class="ghost" id="btn-trophies">🏆 Trophies <small id="trophy-count"></small></button>
+      <button class="ghost" id="btn-howto">❓ How to play</button>
+    </div>
+    <div class="menu-row">
+      <button class="ghost" id="btn-switch">👥 Change racer</button>
+      <button class="ghost" id="btn-settings">⚙️ Settings</button>
+    </div>
+  </div>
+  <div class="stats" id="menu-stats"></div>
+  <p class="help"><b>World Tour</b>: 90 events in 5 regions, win ⭐ stars to open new ones · <b>Daily challenge</b>: a new event every day · <b>Garage</b>: buy, paint and upgrade cars</p>
+</section>
+
+<!-- world tour: regions -->
+<section id="s-tour" class="screen hidden">
+  <div class="topbar"><button class="ghost" id="tour-back">◀ Back</button><h2>World Tour <span id="tour-total"></span></h2><div class="coins" id="t-coins"></div></div>
+  <div id="tour-regions" class="regions"></div>
+  <p class="help">Each region has a <b>Rookie</b>, <b>Pro</b> and <b>Legend</b> cup with 6 events. Win stars ⭐ to open the next region. Get 12 stars in a cup to open the next cup. Harder cups pay more coins.</p>
+</section>
+
+<!-- world tour: one region -->
+<section id="s-region" class="screen hidden">
+  <div class="topbar"><button class="ghost" id="reg-back">◀ Regions</button><h2 id="reg-title"></h2><div class="coins" id="reg-coins"></div></div>
+  <div id="reg-tiers" class="seg tiers"></div>
+  <div id="reg-events" class="events"></div>
+  <p class="help" id="reg-help">Click an event to see what you need for each star ⭐, then race. You can replay any event to get more stars.</p>
+</section>
+
+<!-- driver locker -->
+<section id="s-locker" class="screen hidden">
+  <div class="topbar"><button class="ghost" id="lk-back">◀ Back</button><h2>Driver locker</h2><div class="coins" id="lk-coins"></div></div>
+  <div class="locker">
+    <div class="lk-left panel">
+      <div id="lk-prev" class="lk-prev"></div>
+      <div class="lk-item" id="lk-item"></div>
+      <button class="big" id="lk-act">Wear</button>
+      <button class="ghost sm" id="lk-take" >Take it off</button>
+    </div>
+    <div class="lk-right panel">
+      <div id="lk-tabs" class="seg"></div>
+      <div id="lk-grid" class="lk-grid"></div>
+    </div>
+  </div>
+  <p class="help">Click anything to try it on. Buy gear with coins 🪙 and it's yours to wear forever. <b>Look</b> (face and hair) is free to change any time.</p>
+</section>
+
+<!-- trophies -->
+<section id="s-trophies" class="screen hidden">
+  <div class="topbar"><button class="ghost" id="tro-back">◀ Back</button><h2>Trophies <span id="tro-count"></span></h2><div></div></div>
+  <div id="tro-grid" class="trophies"></div>
+  <p class="help">Every trophy pays coins 🪙 the moment you earn it. Grey trophies are still to win.</p>
+</section>
+
+<!-- event briefing -->
+<div id="brief" class="overlay hidden">
+  <div class="panel modal wide brief">
+    <div class="b-top"><div class="b-icon" id="b-icon"></div><div><div class="klass" id="b-where"></div><h1 id="b-name"></h1></div></div>
+    <p id="b-how"></p>
+    <div class="b-cols">
+      <div><div class="label">Stars</div><div id="b-goals" class="goals"></div></div>
+      <div><div class="label">Conditions</div><div id="b-cond" class="cond"></div><div id="b-rivals" class="cond"></div></div>
+    </div>
+    <div class="car-pick">
+      <span class="label">Your car</span>
+      <button class="ghost sm" id="b-carprev" aria-label="Previous car">◀</button>
+      <div class="cp-name" id="b-car"></div>
+      <button class="ghost sm" id="b-carnext" aria-label="Next car">▶</button>
+    </div>
+    <div class="row"><button class="ghost" id="b-cancel">Back</button><button class="ghost" id="b-garage">🔧 Upgrade car</button><button class="big pulse" id="b-go">Race ▶</button></div>
+  </div>
+</div>
+
+<!-- garage -->
+<section id="s-garage" class="screen hidden clear">
+  <div class="topbar"><button class="ghost" id="g-back">◀ Back</button><h2>Garage</h2><div class="coins" id="g-coins"></div></div>
+  <aside class="car-list" id="g-list"></aside>
+  <aside class="spec panel" id="g-spec"></aside>
+  <button class="arrow left" id="g-prev" aria-label="Previous car">◀</button>
+  <button class="arrow right" id="g-next" aria-label="Next car">▶</button>
+  <div class="g-bottom">
+    <div class="g-count" id="g-count"></div>
+    <div class="paint-row"><span class="label">Paint</span><div id="g-paints" class="chips"></div></div>
+    <div class="paint-row"><span class="label">Wheels</span><div id="g-rims" class="chips"></div></div>
+    <div class="row c"><button class="ghost" id="g-test">Test drive</button><button class="big" id="g-action">Choose this car</button></div>
+  </div>
+  <p class="help g-help">See all 10 cars with <b>◀ ▶</b> (or the ← → keys) or click one on the left · drag the car to spin it · pick a paint · then <b>Choose this car</b>. 🔒 cars: save up coins from the World Tour to buy them, or take a free <b>Test drive</b>. Owned cars can be <b>upgraded</b> on the right.</p>
+</section>
+
+<!-- race setup -->
+<section id="s-setup" class="screen hidden">
+  <div class="topbar"><button class="ghost" id="r-back">◀ Back</button><h2>Race setup</h2><div class="coins" id="r-coins"></div></div>
+  <div class="label c">Track</div>
+  <div id="r-tracks" class="tracks"></div>
+  <div class="opts">
+    <div><div class="label">Time of day</div><div class="seg" id="r-time"></div></div>
+    <div><div class="label">Weather</div><div class="seg" id="r-weather"></div></div>
+    <div><div class="label">Rivals</div><div class="seg" id="r-diff"></div></div>
+    <div><div class="label">Laps</div><div class="seg" id="r-laps"></div></div>
+  </div>
+  <div class="car-pick">
+    <span class="label">Your car</span>
+    <button class="ghost sm" id="r-carprev" aria-label="Previous car">◀</button>
+    <div class="cp-name" id="r-car"></div>
+    <button class="ghost sm" id="r-carnext" aria-label="Next car">▶</button>
+  </div>
+  <button class="big pulse" id="r-go">Start race ▶</button>
+  <p class="help">Choose the time of day, weather, how hard the rivals are and the number of laps. Harder rivals give a bigger score. Quick races pay fewer coins than the World Tour.</p>
+</section>
+
+<!-- records -->
+<section id="s-records" class="screen hidden">
+  <div class="topbar"><button class="ghost" id="rec-back">◀ Back</button><h2>Records</h2><div></div></div>
+  <div class="records">
+    <div class="panel rec-block">
+      <h3>Family leaderboard</h3>
+      <table class="results" id="rec-board"></table>
+      <div class="rec-track" id="rec-track"></div>
+    </div>
+    <div class="panel rec-block">
+      <h3>Recent races</h3>
+      <table class="results small" id="rec-history"></table>
+    </div>
+  </div>
+  <p class="help">Points 🏅 per race: 1st 10 · 2nd 8 · 3rd 6 · 4th 5 · 5th 4 · 6th 3. Score = finishing place + drift points + lap record, bigger on harder rivals. Everything is saved on this laptop.</p>
+</section>
+
+<!-- loading -->
+<section id="s-loading" class="screen hidden">
+  <div class="logo small"><span class="l1">RACING</span><span class="l2">STARS</span></div>
+  <div class="spinner"></div><p id="load-tip">Loading the circuit…</p>
+</section>
+
+<!-- settings -->
+<section id="s-settings" class="screen hidden">
+  <div class="panel modal">
+    <h2>Settings</h2>
+    <div class="label">Graphics</div><div class="seg" id="set-quality"></div>
+    <p class="help left">Choose <b>Fast</b> if the game feels jerky, <b>Beautiful</b> for the best look.</p>
+    <div class="label">Sound effects volume</div><input type="range" id="set-volume" min="0" max="1" step="0.05">
+    <div class="label">Music volume</div><input type="range" id="set-music" min="0" max="1" step="0.05">
+    <div class="label">Saved data</div>
+    <div class="row l"><button class="ghost" id="set-export">💾 Save backup file</button><button class="ghost" id="set-import">📂 Load backup file</button><input type="file" id="set-file" accept=".json,application/json" hidden></div>
+    <p class="help left" id="set-msg">Racers, coins, cars and records are saved on this laptop automatically. A backup file keeps them safe, or moves them to another computer.</p>
+    <div class="row"><button class="primary" id="set-done">Done</button></div>
+  </div>
+</section>
+
+<!-- how to play -->
+<div id="howto" class="overlay hidden">
+  <div class="panel modal wide howto">
+    <h1>How to play</h1>
+    <div class="howto-grid">
+      <div>
+        <h3>🎯 Goal</h3>
+        <p>Play the <b>World Tour</b>: 5 regions, each with a Rookie, Pro and Legend cup. Win up to 3 stars ⭐ per event in races, time attacks, eliminations, drift challenges, coin rushes and boss races. Stars open new regions and cups.</p>
+        <h3>🚗 Cars &amp; upgrades</h3>
+        <p>You own 3 of the 10 cars at the start. The others cost 1,500 to 20,000 coins 🪙, so save up! In the <b>Garage</b> you can also upgrade the engine, tyres, nitro and brakes of cars you own.</p>
+        <h3>🏆 Trophies &amp; daily challenge</h3>
+        <p>35 trophies to collect, each pays coins. A new <b>Daily challenge</b> every day pays a bonus; do it days in a row for a streak 🔥.</p>
+        <h3>💡 Tips</h3>
+        <ul>
+          <li>Slow down <b>before</b> a corner, then speed up out of it.</li>
+          <li>Drifting (Space in a corner) fills your nitro bar.</li>
+          <li>Save nitro for the long straight past the grandstands.</li>
+          <li>Grass and rain make the car slide, so be gentle.</li>
+          <li>Lost? Press <b>R</b> to go back on the track.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>⌨️ Keyboard</h3>
+        <div class="keys-grid">
+          <div class="kg-arrows"><span class="key up">↑</span><span class="key lt">←</span><span class="key dn">↓</span><span class="key rt">→</span></div>
+          <div class="kg-text"><b>↑</b> go · <b>↓</b> brake / reverse · <b>← →</b> steer<br><small>(W A S D work too)</small></div>
+        </div>
+        <table class="keys">
+          <tr><td><span class="key wide">Shift</span></td><td>Nitro boost 🔥</td></tr>
+          <tr><td><span class="key wide">Space</span></td><td>Handbrake: slide round corners</td></tr>
+          <tr><td><span class="key">C</span></td><td>Change camera</td></tr>
+          <tr><td><span class="key">R</span></td><td>Back on the track</td></tr>
+          <tr><td><span class="key wide">Esc</span></td><td>Pause</td></tr>
+          <tr><td><span class="key">M</span></td><td>Sound on / off</td></tr>
+        </table>
+        <h3>🎮 Game controller</h3>
+        <p>RT go · LT brake · left stick steer · A nitro · X handbrake</p>
+      </div>
+    </div>
+    <div class="row"><button class="primary" id="howto-close">Got it!</button></div>
+  </div>
+</div>
+
+<!-- race HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-tl">
+    <div class="pos"><span id="h-pos">-</span><small id="h-of">/6</small></div>
+    <div class="lap">LAP <b id="h-lap">1/3</b></div>
+    <div class="times"><div>Time <b id="h-time">0:00.00</b></div><div>Best <b id="h-best">--</b></div></div>
+  </div>
+  <div class="board" id="h-board"></div>
+  <div class="objective hidden" id="h-obj"></div>
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div class="speedo">
+    <canvas id="h-gauge" width="260" height="260"></canvas>
+    <div class="spd"><b id="h-speed">0</b><small>km/h</small></div>
+    <div class="gear" id="h-gear">N</div>
+    <div class="nitro"><div id="h-nitro"></div><span>NITRO</span></div>
+  </div>
+  <div class="ctl-card panel hidden" id="h-controls">
+    <div class="cc-title">Get ready! Wait for the lights to go out…</div>
+    <div class="cc-row"><span class="key">↑</span> go <span class="key">↓</span> brake <span class="key">←</span><span class="key">→</span> steer <span class="key wide">Shift</span> nitro <span class="key wide">Space</span> drift</div>
+    <div class="cc-sub">Esc pause · C camera · R back on track</div>
+    <div class="cc-test hidden" id="h-test">🔑 Test drive: no coins or points this race</div>
+  </div>
+  <div class="msg" id="h-msg"></div>
+  <div class="toast" id="h-toast"></div>
+  <div class="keys-hint" id="h-keys">↑ gas · ↓ brake · ←→ steer · Shift nitro · Space drift · C camera · M sound · Esc pause</div>
+</div>
+
+<!-- pause -->
+<div id="pause" class="overlay hidden">
+  <div class="panel modal">
+    <h2>Paused</h2>
+    <button class="big" id="p-resume">Resume</button>
+    <button class="ghost" id="p-howto">❓ How to play</button>
+    <button class="ghost" id="p-restart">Restart race</button>
+    <button class="ghost" id="p-quit">Quit to menu</button>
+    <p class="help left">Press <b>Esc</b> to carry on racing.</p>
+  </div>
+</div>
+
+<!-- results -->
+<div id="results" class="overlay hidden">
+  <div class="panel modal wide">
+    <h1 id="res-title">Results</h1>
+    <table class="results" id="res-table"></table>
+    <div class="res-extra" id="res-extra"></div>
+    <p class="help left" id="res-help"></p>
+    <div class="row"><button class="ghost" id="res-garage">Garage</button><button class="ghost" id="res-records">Records</button><button class="ghost" id="res-menu">Menu</button><button class="ghost" id="res-tour">🌍 Tour</button><button class="primary" id="res-again">Race again</button><button class="primary hidden" id="res-next">Next event ▶</button></div>
+  </div>
+</div>
+
+<div id="trophy-pop" class="trophy-pop"></div>
+
+<script src="game.js" onerror="location.replace('dist/RacingStars.html')"></script>
+</body>
+</html>

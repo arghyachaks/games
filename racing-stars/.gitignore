@@ -1,0 +1,12 @@
+# dependencies and build leftovers
+node_modules/
+dist/*
+!dist/RacingStars.html
+# never commit saved games / racer data
+*backup*.json
+RacingStars-backup-*.json
+# local and editor files
+test/
+.DS_Store
+Thumbs.db
+*.blend1

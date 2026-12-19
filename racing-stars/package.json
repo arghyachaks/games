@@ -1,0 +1,19 @@
+{
+  "name": "racing-stars",
+  "version": "1.0.0",
+  "description": "Racing Stars - a 3D browser racing game",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --dev",
+    "cars": "blender --background --python blender/build_cars.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "private": true,
+  "type": "module"
+}
