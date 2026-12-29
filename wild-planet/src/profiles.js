@@ -1,27 +1,33 @@
-// Saved progress for each child, kept on this computer only.
+// Saved progress for each child, kept on this computer only (browser storage, with a second copy in IndexedDB).
+import { GEAR, stars } from "./data.js";
 const KEY = "wildplanet.v1";
 let db;
-function load() {
-  if (db) return db;
+const fresh = () => ({ crystals: 100, gear: {}, stars: {}, stats: {}, book: {}, trophies: [], weapons: ["pulse"], outfits: ["scout", "ranger", "blaze"], charms: ["none"], charm: "none", level: "normal", weapon: 0 });
+function tidy(p) {
+  if (!p.stats) { // from the first playable version: 3 missions per planet
+    const map = { 0: 0, 1: 4, 2: 9 }, s = {}; for (const k in p.stars || {}) { const [pl, m] = k.split("-"); s[`${pl}-${map[m]}`] = p.stars[k]; } p.stars = s;
+    p.look = { hunter: 0, outfit: "scout" };
+  }
+  const f = fresh(); for (const k in f) p[k] ??= f[k]; for (const g of GEAR) p.gear[g.id] ??= 0; p.look ??= { hunter: 0, outfit: "scout" }; return p;
+}
+function idb() { return new Promise((ok, no) => { const r = indexedDB.open("wildplanet", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => ok(r.result); r.onerror = no; }); }
+export async function init() {
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
-  return (db ||= { players: [], last: null });
+  if (!db?.players?.length) try { const d = await Promise.race([idb(), new Promise((_, no) => setTimeout(no, 1500))]); const v = await new Promise((ok) => { const r = d.transaction("s").objectStore("s").get(KEY); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); if (v) db = JSON.parse(v); } catch { /* no second copy */ }
+  db ||= { players: [], last: null, volume: 0.8, sens: 1 }; db.volume ??= 0.8; db.sens ??= 1; db.players.forEach(tidy);
 }
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* private window: progress lasts for this visit */ } }
-export const players = () => load().players;
-export const current = () => load().players.find((p) => p.id === db.last);
-export function select(id) { load().last = id; save(); }
-export function create(name, dogName, coat, suit) {
-  const p = { id: Date.now().toString(36), name, dogName, coat, suit, crystals: 100, gear: { rifle: 0, armour: 0, goggles: 0, jet: 0, stun: 0, pup: 0 }, stars: {}, kills: 0 };
-  load().players.push(p); select(p.id); return p;
+export function save() {
+  const v = JSON.stringify(db);
+  try { localStorage.setItem(KEY, v); } catch { /* private window: progress lasts for this visit */ }
+  try { idb().then((d) => d.transaction("s", "readwrite").objectStore("s").put(v, KEY)).catch(() => {}); } catch { /* not available */ }
 }
-export function remove(id) { load().players = db.players.filter((p) => p.id !== id); save(); }
-
-export const GEAR = [
-  { id: "rifle", icon: "🔫", name: "Plasma rifle", text: "Stronger shots, faster fire", cost: [250, 600, 1200] },
-  { id: "armour", icon: "🛡️", name: "Armour", text: "More health", cost: [200, 500, 1000] },
-  { id: "goggles", icon: "🥽", name: "Night-vision goggles", text: "Clearer view; level 2 spots creatures", cost: [200, 450, 900] },
-  { id: "jet", icon: "🚀", name: "Jet boots", text: "Fly longer", cost: [300, 700, 1300] },
-  { id: "stun", icon: "⚡", name: "Stun blaster", text: "Longer stun, quicker recharge", cost: [250, 550, 1100] },
-  { id: "pup", icon: "🦴", name: "Companion training", text: "Stronger bite, finds more crystals", cost: [150, 400, 800] },
-];
-export const totalStars = (p) => Object.values(p.stars).reduce((a, b) => a + b, 0);
+export const settings = () => db;
+export const players = () => db.players;
+export const current = () => db.players.find((p) => p.id === db.last);
+export function select(id) { db.last = id; save(); }
+export function create(name, dogName, coat, look, level) {
+  const p = tidy({ id: Date.now().toString(36), name, dogName, coat, look, level, ...{ stats: {} } });
+  db.players.push(p); select(p.id); return p;
+}
+export function remove(id) { db.players = db.players.filter((p) => p.id !== id); save(); }
+export const totalStars = stars;

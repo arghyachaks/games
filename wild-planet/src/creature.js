@@ -54,6 +54,35 @@ function surfaceNet(field, min, max, step) {
 
 const cache = new Map();
 
+// Fine skin detail (scales, fur, cloth) computed on the surface, so creatures look right up close.
+const SKIN = {
+  scale: { f: 13, h: "cells(p)", k: 0.035, tone: 0.5 }, bigscale: { f: 5.5, h: "cells(p)*.7+vn(p*3.)*.3", k: 0.09, tone: 0.55 },
+  fur: { f: 95, h: "vn(p*vec3(1.6,.42,1.6))*.65+vn(p*vec3(.5,.16,.5)+4.)*.35", k: 0.0045, tone: 0.42 }, bigfur: { f: 22, h: "vn(p*vec3(1.8,.4,1.8))*.65+vn(p*vec3(.6,.15,.6)+4.)*.35", k: 0.02, tone: 0.5 },
+  cloth: { f: 70, h: "(sin(p.x)*sin(p.y)*sin(p.z))*.5+.5", k: 0.003, tone: 0.12 }, chitin: { f: 7, h: "vn(p)*.6+vn(p*4.)*.4", k: 0.035, tone: 0.4 },
+};
+export function detailSkin(mat, type, rim = 0.18) {
+  const S = SKIN[type]; if (!S) return mat;
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vBind;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBind = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vBind;
+      float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+        return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      float cells(vec3 p){ vec3 i=floor(p-.5); float d=1.; for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){ vec3 c=i+vec3(x,y,z); vec3 q=c+.5+(vec3(h3(c),h3(c+7.),h3(c+13.))-.5)*.55-p; d=min(d,dot(q,q)); } return 1.-smoothstep(.02,.42,d); }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+      vec3 p = vBind*${S.f.toFixed(1)}; float sFade = 1.-smoothstep(.35,1.1,length(fwidth(p)));
+      float sH = ${S.h}; diffuseColor.rgb *= 1.+(sH-.55)*${S.tone.toFixed(2)}*sFade;`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1);
+        vec3 g=sign(det)*(dFdx(sH)*r1+dFdy(sH)*r2); normal=normalize(abs(det)*normal-g*${S.k.toFixed(4)}*sFade); }`)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      totalEmissiveRadiance += diffuseColor.rgb*${rim.toFixed(2)}*pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);`);
+  };
+  mat.customProgramCacheKey = () => "skin-" + type + rim;
+  return mat;
+}
+
 /** spec: { key, bones:[[name,parent,[x,y,z]]], blobs:[{bone,a,b,ra,rb,color,k}], step, paint(p,color), roughness } */
 export function buildCreature(spec) {
   let geo = cache.get(spec.key);
@@ -98,6 +127,8 @@ export function buildCreature(spec) {
     cache.set(spec.key, geo);
   }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? 0.75, metalness: spec.metalness ?? 0.02 });
+  detailSkin(mat, spec.skin);
+  if (spec.rigid) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m; }
   const mesh = new THREE.SkinnedMesh(geo, mat);
   const bones = {}, abs = {};
   const list = spec.bones.map(([name, parent, at]) => {

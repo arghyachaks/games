@@ -1,11 +1,16 @@
 // All sound is generated live: no audio files.
-let ctx, master, noiseBuf, amb = [], music;
+let ctx, master, vol, level = 0.8, noiseBuf, amb = [], music;
+export function setVolume(v) { level = v; if (vol) vol.gain.value = v; }
 export function initAudio() {
   if (ctx) return ctx.resume();
   ctx = new (window.AudioContext || window.webkitAudioContext)();
-  master = ctx.createDynamicsCompressor(); master.connect(ctx.destination);
+  master = ctx.createDynamicsCompressor(); vol = ctx.createGain(); vol.gain.value = level; master.connect(vol).connect(ctx.destination);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // outdoor echo, so shots and roars sound like they are in a big valley
+  const rev = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * 2.2, ctx.sampleRate), wet = ctx.createGain(); wet.gain.value = 0.32;
+  for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); let lp = 0; for (let i = 0; i < x.length; i++) { const k = i / x.length; lp += ((Math.random() * 2 - 1) - lp) * (0.5 - k * 0.42); x[i] = lp * Math.pow(1 - k, 3) * (i < 1500 ? 0 : 1); } }
+  rev.buffer = ir; master.connect(rev).connect(wet).connect(vol);
 }
 function env(g, v, a, dur) { const t = ctx.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
 function tone(type, f0, f1, dur, vol, delay = 0) {
@@ -32,9 +37,28 @@ function growl(base, dur, vol) {
   env(g, vol, 0.08, dur); o.connect(f); o2.connect(f); f.connect(g).connect(master);
   for (const n of [o, o2, lfo]) { n.start(t); n.stop(t + dur + 0.05); }
   hiss(base * 9, base * 3, dur * 0.8, vol * 0.5);
+  // breath and chest rumble make it sound like an animal, not a machine
+  hiss(base * 3.2, base * 1.6, dur * 0.95, vol * 0.9, "bandpass", 4); hiss(base * 16, base * 7, dur * 0.6, vol * 0.25, "bandpass", 6); tone("sine", base * 0.62, base * 0.4, dur, vol * 0.7);
 }
 export const sfx = {
-  shoot: () => { tone("sawtooth", 900, 110, 0.16, 0.16); tone("square", 1800, 300, 0.08, 0.06); hiss(3000, 500, 0.12, 0.16); },
+  shoot: () => { tone("sawtooth", 760, 90, 0.15, 0.13); tone("sine", 190, 55, 0.14, 0.32); hiss(3800, 400, 0.13, 0.26); hiss(9000, 5000, 0.03, 0.2); },
+  scatter: () => { hiss(2600, 180, 0.35, 0.6, "lowpass"); tone("sine", 160, 40, 0.3, 0.5); hiss(6000, 1500, 0.08, 0.3); },
+  frost: () => { hiss(7000, 5200, 0.16, 0.13, "bandpass", 3); tone("sine", 2400, 1900, 0.1, 0.03); },
+  rocket: () => { hiss(500, 1800, 0.7, 0.4); tone("sawtooth", 120, 60, 0.4, 0.2); },
+  star: () => { tone("sawtooth", 660, 640, 0.09, 0.06); tone("sine", 1320, 1310, 0.09, 0.06); tone("sine", 165, 165, 0.09, 0.09); },
+  boom: (v = 1) => { tone("sine", 130, 26, 1.0, 0.75 * v); hiss(1400, 60, 0.9, 0.7 * v, "lowpass"); hiss(5000, 700, 0.12, 0.35 * v); },
+  overheat: () => { hiss(4000, 900, 0.7, 0.2); tone("square", 300, 180, 0.25, 0.06); },
+  swap: () => { hiss(3000, 2400, 0.04, 0.2); tone("square", 240, 420, 0.07, 0.05, 0.06); },
+  freeze: () => { [2093, 2637, 3136, 4186].forEach((f, i) => tone("sine", f, f * 1.01, 0.3, 0.07, i * 0.03)); hiss(8000, 4000, 0.3, 0.12); },
+  spit: (v = 1) => { tone("sine", 260, 90, 0.2, 0.16 * v); hiss(900, 300, 0.15, 0.2 * v); },
+  fire: (v = 1) => { hiss(700, 200, 0.6, 0.35 * v); tone("sawtooth", 110, 55, 0.5, 0.12 * v); },
+  swoosh: (v = 1) => hiss(300, 1500, 0.45, 0.3 * v),
+  splash: () => hiss(1400, 500, 0.18, 0.09),
+  thunder: () => { hiss(300, 45, 2.4, 0.5, "lowpass"); hiss(3000, 300, 0.2, 0.25); },
+  revive: () => { [392, 523, 659, 784].forEach((f, i) => tone("sine", f, f, 0.5, 0.16, i * 0.12)); },
+  photo: () => { hiss(5000, 3000, 0.05, 0.3); hiss(4000, 2500, 0.05, 0.25); },
+  wave: () => { [196, 196, 262].forEach((f, i) => { tone("sawtooth", f, f, 0.3, 0.12, i * 0.18); tone("sawtooth", f * 1.5, f * 1.5, 0.3, 0.06, i * 0.18); }); },
+  trophy: () => { [784, 988, 1175, 1568].forEach((f, i) => tone("triangle", f, f, 0.4, 0.15, i * 0.1)); },
   stun: () => { tone("sine", 300, 1400, 0.3, 0.2); tone("square", 90, 60, 0.35, 0.08); },
   hit: () => { hiss(900, 200, 0.12, 0.3); tone("square", 180, 60, 0.1, 0.12); },
   crystal: () => { [1320, 1760, 2640].forEach((f, i) => tone("triangle", f, f * 0.98, 0.35, 0.14, i * 0.06)); hiss(6000, 2000, 0.3, 0.2); },
@@ -59,7 +83,7 @@ export const sfx = {
 export function startAmbience(planet) {
   stopAmbience(); if (!ctx) return;
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = noiseBuf; s.loop = true; f.type = "lowpass"; f.frequency.value = [500, 350, 800][planet]; g.gain.value = [0.03, 0.045, 0.06][planet];
+  s.buffer = noiseBuf; s.loop = true; f.type = "lowpass"; f.frequency.value = [500, 350, 800, 420, 700][planet]; g.gain.value = [0.03, 0.045, 0.06, 0.035, 0.03][planet];
   const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.13; lg.gain.value = f.frequency.value * 0.5; lfo.connect(lg).connect(f.frequency);
   s.connect(f).connect(g).connect(master); s.start(); lfo.start();
   const t = setInterval(() => {
@@ -67,6 +91,10 @@ export function startAmbience(planet) {
     if (planet === 0 && Math.random() < 0.55) { const b = 1800 + Math.random() * 2000; for (let i = 0; i < 3; i++) tone("sine", b, b * 1.25, 0.08, 0.025, i * 0.11); }
     else if (planet === 1 && Math.random() < 0.35) tone("sine", 70, 45, 1.4, 0.12);
     else if (planet === 2 && Math.random() < 0.25) tone("sine", 2200 + Math.random() * 900, 1800, 1.2, 0.02);
+    else if (planet === 3) { if (Math.random() < 0.5) { const b = 180 + Math.random() * 90; for (let i = 0; i < 4; i++) tone("square", b, b * 0.8, 0.07, 0.02, i * 0.1); } if (Math.random() < 0.4) for (let i = 0; i < 6; i++) tone("sine", 4300, 4350, 0.03, 0.012, i * 0.06); }
+    else if (planet === 4 && Math.random() < 0.5) { const n = [523, 587, 659, 784, 880, 1047][Math.floor(Math.random() * 6)] * 2; tone("sine", n, n, 1.8, 0.03); tone("sine", n * 1.5, n * 1.5, 1.4, 0.015, 0.2); }
+    // slow, quiet background notes
+    if (!music && Math.random() < 0.3) { const root = [110, 98, 123, 92, 131][planet], n = root * [1, 1.2, 1.5, 1.8, 2][Math.floor(Math.random() * 5)]; tone("triangle", n, n, 3.2, 0.045); tone("sine", n * 2, n * 2, 2.6, 0.02, 0.4); }
   }, 900);
   amb = [() => { s.stop(); lfo.stop(); }, () => clearInterval(t)];
 }

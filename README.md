@@ -6,7 +6,7 @@ offline once downloaded.
 | Game | What it is | How to play |
 |---|---|---|
 | [🏁 Racing Stars](racing-stars/) | A 3D car racing game: World Tour, 10 cars, 5 tracks (including Tokyo and an erupting volcano), upgrades, driver gear and trophies | [Instructions](racing-stars/README.md) |
-| [🪐 Wild Planet](wild-planet/) | A 3D alien creature hunt with a dog companion: 3 planets, night-vision goggles, boss battles (first playable) | [Instructions](wild-planet/README.md) |
+| [🪐 Wild Planet](wild-planet/) | A 3D alien creature hunt with a dog companion: 5 planets, 50 missions, 5 giant bosses, night-vision goggles and Legend mode | [Instructions](wild-planet/README.md) |
 
 ![Racing Stars](racing-stars/docs/volcano.png)
 
