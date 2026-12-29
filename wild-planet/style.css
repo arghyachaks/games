@@ -67,3 +67,7 @@ button small { display: block; font-weight: 600; font-size: 12px; opacity: .85; 
 .card p { margin: 4px 0; font-size: 13px; } .cards { align-items: stretch; } .card { flex: 1 1 170px; padding: 10px; font-size: 14px; } .card .stars { display: block; } .trophy small { display: block; } .trophy .bar { width: 90%; } .stat { display: flex; justify-content: space-between; font-size: 12px; padding: 0 10px; } .stat span { color: #6ff6ff; letter-spacing: 2px; } .stat i { color: #ffffff26; font-style: normal; } .help .card { text-align: left; line-height: 1.5; }
 .goals { list-style: none; padding: 0; text-align: left; display: inline-block; line-height: 1.8; margin: 4px; } .goals .ok { color: #ffd84a; } .goals .no { opacity: .6; } .mod { color: #ffb8f0; font-weight: 800; } .loading { text-shadow: 0 2px 8px #000; }
 table { width: 100%; border-collapse: collapse; } td, th { padding: 8px; border-bottom: 1px solid #fff2; } input[type=range] { width: 170px; vertical-align: middle; } label { margin: 0 10px; }
+
+#view { outline: 0; } #walk { position: absolute; left: 50%; bottom: 25%; transform: translateX(-50%); background: #0a1024dd; border: 2px solid #6ff6ff; border-radius: 14px; padding: 12px 20px; font-size: 20px; font-weight: 800; white-space: nowrap; }
+kbd { font: inherit; background: #eef6ff; color: #0a1024; border-radius: 6px; padding: 1px 9px; }
+#focus { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: #05070faa; cursor: pointer; } #focus b { font-size: 34px; }

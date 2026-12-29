@@ -37,7 +37,7 @@ export class Game {
     this.night = this.mod === "dark" || this.type === "shadow" ? 1 : Math.max(dark, { night: 0.55, hunt: 0.3, horde: 0.35, endless: 0.4 }[this.type] || 0);
     this.owned = WEAPONS.map((w, i) => (profile.weapons.includes(w.id) ? i : -1)).filter((i) => i >= 0);
     const w = this.owned.includes(profile.weapon) ? profile.weapon : 0, h = makeHunter(profile.look, w); this.scene.add(h.group);
-    this.player = { rig: h, pos: h.group.position, vel: new V(), yaw: 0.6, camYaw: 0.6, pitch: 0.04, hp: 100 + this.gear.armour * 30, fuel: 1, cool: 0, stunCool: 0, hurtT: 0, recoil: 0, speed: 0, air: false, stepT: 0, weapon: w, heat: 0, hot: false, bombs: 2 + this.gear.bomb, slow: 0 };
+    this.player = { rig: h, pos: h.group.position, vel: new V(), yaw: 0.6, camYaw: 0.6, pitch: -0.1, hp: 100 + this.gear.armour * 30, fuel: 1, cool: 0, stunCool: 0, hurtT: 0, recoil: 0, speed: 0, air: false, stepT: 0, weapon: w, heat: 0, hot: false, bombs: 2 + this.gear.bomb, slow: 0 };
     this.player.max = this.player.hp; this.player.pos.set(0, this.world.height(0, 0), 0);
     const d = makeDog(profile.coat, profile.charm); this.scene.add(d.group);
     this.dog = { rig: d, pos: d.group.position, yaw: 0, mood: "happy", sniffing: false, biteT: 0, barkT: 0, petT: 0 };
@@ -454,9 +454,10 @@ export class Game {
   }
 
   updateCamera(dt) {
-    const p = this.player, dir = new V(Math.sin(p.camYaw) * Math.cos(p.pitch), Math.sin(p.pitch), Math.cos(p.camYaw) * Math.cos(p.pitch)), right = new V(-Math.cos(p.camYaw), 0, Math.sin(p.camYaw)), head = new V(p.pos.x, p.pos.y + 1.78, p.pos.z).addScaledVector(right, 0.72); let back = 4.1;
+    const p = this.player, dir = new V(Math.sin(p.camYaw) * Math.cos(p.pitch), Math.sin(p.pitch), Math.cos(p.camYaw) * Math.cos(p.pitch)), right = new V(-Math.cos(p.camYaw), 0, Math.sin(p.camYaw)), head = new V(p.pos.x, p.pos.y + 1.78, p.pos.z).addScaledVector(right, 0.72); let back = 4.7;
     for (; back > 1.6; back -= 0.3) { const x = head.x - dir.x * back, z = head.z - dir.z * back; if (!this.world.colliders.some((c) => c.r > 0.8 && Math.hypot(x - c.x, z - c.z) < c.r)) break; }
     const want = head.clone().addScaledVector(dir, -back); want.y = Math.max(want.y, this.world.height(want.x, want.z) + 0.45); this.camera.position.lerp(want, this.camera.position.lengthSq() ? Math.min(1, dt * 18) : 1); this.camera.lookAt(head.addScaledVector(dir, 12));
+    for (const u of [{ rig: this.dog.rig, pos: this.dog.pos }, ...this.pups]) u.rig.group.visible = Math.hypot(u.pos.x - this.camera.position.x, u.pos.z - this.camera.position.z) > 1.5; // never block the view
     if (this.shake > 0) { this.shake -= dt; this.camera.position.x += (Math.random() - 0.5) * this.shake * 0.45; this.camera.position.y += (Math.random() - 0.5) * this.shake * 0.45; } this.camera.updateMatrixWorld();
   }
   dispose() { setBattle(false); this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.material) for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose(); } if (o.geometry && !o.isSkinnedMesh) o.geometry.dispose(); }); }

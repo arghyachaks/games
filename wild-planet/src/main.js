@@ -176,7 +176,7 @@ function boardScreen() {
   const l = [...prof.players()].sort((a, b) => D.stars(b) - D.stars(a)); showStage(0, pick.planet, 1.5);
   screen(`<div class="panel"><h2>🏆 Family board</h2><table><tr><th></th><th>Hunter</th><th>Rank</th><th>Stars</th><th>Trophies</th><th>Best wave</th><th>Creatures</th></tr>${l.map((p, i) => `<tr><td>${["🥇", "🥈", "🥉"][i] || i + 1}</td><td>${esc(p.name)} &amp; ${esc(p.dogName)}</td><td>${D.rank(p)}</td><td>${D.stars(p)}</td><td>${p.trophies.length}</td><td>${p.stats.endless || 0}</td><td>${Object.values(p.book).reduce((a, b) => a + b, 0)}</td></tr>`).join("")}</table><button id="back" class="alt">Back</button></div>`); on("#back", () => (prof.current() && menu.dataset.from === "more" ? moreScreen() : titleScreen()));
 }
-const HELP = `<div class="cards help"><div class="card"><b>Move and look</b>W A S D: walk<br>Shift: run<br>Mouse, trackpad or arrow keys: look (click once first)<br>Q and E: turn<br>Space: jump, hold to fly</div>
+const HELP = `<div class="cards help"><div class="card"><b>Move and look</b>W A S D or arrow keys: walk<br>Hold Shift: run<br>Mouse or trackpad: look (click once first)<br>Q and E, or left and right arrows: turn<br>Space: jump, hold to fly</div>
   <div class="card"><b>Hunt</b>Click or F: shoot<br>1 to 5 or scroll: change weapon<br>R or right-click: stun<br>T: grenade<br>G: night-vision goggles</div><div class="card"><b>Companion</b>C: sniff out the trail<br>V: pet (heals you)<br>It bites, picks up crystals, and revives you once per mission</div>
   <div class="card"><b>Tips</b>Glowing crystals are weak spots<br>Red circles: get out!<br>Jump over ground shakes<br>Run sideways from a charge<br>P or Esc: pause</div></div>`;
 function moreScreen() {
@@ -190,9 +190,9 @@ function checkTrophies(p) { const got = []; for (const [ic, n, , f] of D.TROPHIE
 
 function start(o) {
   last_o = o; screen(`<div class="loading"><div class="big">🛸</div><h2>Landing on ${PLANETS[o.planet].name}…</h2></div>`);
-  setTimeout(() => { beastRig = null; disposeStage(); ui.wkey = null; game = new Game(o, prof.current(), ui); window.__game = game; menu.innerHTML = ""; hud.hidden = false; paused = false; clearInput(); $("#toast").classList.remove("show"); $("#flash").classList.remove("show"); ui.scan(0); initAudio(); startAmbience(o.planet); if (o.mod && o.mod !== "none") ui.toast(D.MODS[o.mod].join(": ")); }, window.__manual ? 0 : 60);
+  setTimeout(() => { beastRig = null; disposeStage(); ui.wkey = null; game = new Game(o, prof.current(), ui); window.__game = game; menu.innerHTML = ""; hud.hidden = false; paused = false; clearInput(); $("#toast").classList.remove("show"); $("#flash").classList.remove("show"); ui.scan(0); window.focus(); canvas.focus(); initAudio(); startAmbience(o.planet); if (o.mod && o.mod !== "none") ui.toast(D.MODS[o.mod].join(": ")); }, window.__manual ? 0 : 60);
 }
-function leave() { document.exitPointerLock?.(); game.dispose(); game = null; window.__game = null; hud.hidden = true; stopAmbience(); paused = false; pauseAudio(false); }
+function leave() { document.exitPointerLock?.(); game.dispose(); game = null; window.__game = null; hud.hidden = true; $("#focus").hidden = true; stopAmbience(); paused = false; pauseAudio(false); }
 function endScreen(r) {
   const p = prof.current(), o = last_o, before = PLANETS.map((_, i) => unlocked(p, i)), rk = D.rank(p); let extra = 0, rec = "";
   for (const k in game.book) p.book[k] = (p.book[k] || 0) + game.book[k]; for (const k in game.stats) if (k !== "wave") p.stats[k] = (p.stats[k] || 0) + game.stats[k];
@@ -216,7 +216,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 
 let last = performance.now(), slow = 0, frames = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; let scene, camera;
+  requestAnimationFrame(frame); if (game && !window.__manual) keyHelp(); const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; let scene, camera;
   if (game) {
     if (!paused && game.state !== "over" && !window.__manual) { game.input = readInput(); game.update(dt); if (!game) return; } if (window.__manual && !window.__draw) return; ({ scene, camera } = game);
     // lower the picture size a little if the computer struggles
@@ -224,6 +224,12 @@ function frame(now) {
   } else if (stage) { if (window.__manual && !window.__draw) return; stage.update(dt); ({ scene, camera } = stage); }
   if (scene) draw(scene, camera, now);
 }
+// tell the player what to do if keys can't reach the game, or if they haven't worked out how to walk yet
+function keyHelp() {
+  const playing = game.state === "play" && !paused, away = playing && !document.hasFocus(); $("#focus").hidden = !away; if (away) return;
+  const p = game.player; if (p.speed > 1) game.walked = true; $("#walk").hidden = !(playing && !game.walked && game.t > 2.5);
+}
+canvas.tabIndex = 0; $("#focus").addEventListener("click", () => { window.focus(); canvas.focus(); clearInput(); });
 function draw(scene, camera, now) {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); const nv = game?.goggles ? 1 : 0;
   nvPass.uniforms.on.value = nv; nvPass.uniforms.time.value = (now / 1000) % 100; nvPass.uniforms.gain.value = game ? (3.4 - game.night * -1.2 + game.gear.goggles * 0.5) * (1.6 - game.night * -0.0) * (0.35 + game.night * 0.65) : 3;

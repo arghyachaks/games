@@ -21,9 +21,9 @@ Each child makes their own hunter. Progress is saved in that browser, on that co
 ## Controls
 | Key | Action |
 |---|---|
-| W A S D | Move (Shift to run) |
-| Mouse, trackpad or arrow keys | Look around (click the game once first) |
-| Q and E | Turn |
+| W A S D, or up and down arrows | Walk (hold Shift to run) |
+| Mouse or trackpad | Look around (click the game once first) |
+| Q and E, or left and right arrows | Turn |
 | Click or F | Shoot |
 | 1 to 5, or scroll | Change weapon |
 | R or right-click | Stun |
@@ -36,7 +36,8 @@ Each child makes their own hunter. Progress is saved in that browser, on that co
 
 ## Troubleshooting
 - **Slow:** the game lowers its picture size by itself. Closing other tabs or making the window smaller also helps.
-- **Mouse doesn't turn the view:** click once inside the game, or use the arrow keys.
+- **Mouse doesn't turn the view:** click once inside the game, or turn with Q and E.
+- **The hunter doesn't walk:** click once inside the game so it receives the keyboard, then hold W or the up arrow.
 
 ## Change the code
 Install Node.js, run `npm install` once, then `npm run build` after each change. Edit `src/` and `style.css`; `index.html` is generated, so changes made in it are overwritten.
