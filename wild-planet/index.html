@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wild Planet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="vitals">
+    <label>Health <span class="bar"><i id="hp"></i></span></label>
+    <label>Jet boots <span class="bar jet"><i id="fuel"></i></span></label>
+    <label>Stun <span class="bar stun"><i id="stun"></i></span></label>
+  </div>
+  <div id="goal"></div>
+  <div id="topright"><span id="crystals"></span><span id="timer"></span></div>
+  <div id="bossbar" hidden><b id="bossname"></b><span class="bar"><i id="bosshp"></i></span></div>
+  <div id="cross"></div>
+  <div id="arrow">▲</div>
+  <div id="scan" hidden>Scanning… <span class="bar jet"><i></i></span></div>
+  <div id="toast"></div>
+  <div id="flash"></div>
+  <div id="keys">WASD move · mouse or Q/E look · click or F shoot · R stun · Space jump/jet · Shift run · G goggles · C sniff · V pet · P pause</div>
+</div>
+<div id="menu"></div>
+<script src="game.js"></script>
+</body>
+</html>
