@@ -71,3 +71,4 @@ table { width: 100%; border-collapse: collapse; } td, th { padding: 8px; border-
 #view { outline: 0; } #walk { position: absolute; left: 50%; bottom: 25%; transform: translateX(-50%); background: #0a1024dd; border: 2px solid #6ff6ff; border-radius: 14px; padding: 12px 20px; font-size: 20px; font-weight: 800; white-space: nowrap; }
 kbd { font: inherit; background: #eef6ff; color: #0a1024; border-radius: 6px; padding: 1px 9px; }
 #focus { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: #05070faa; cursor: pointer; } #focus b { font-size: 34px; }
+.faces.names { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } .names .face { padding: 9px 4px; font-size: 13px; }
