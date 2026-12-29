@@ -33,6 +33,7 @@ Each child makes their own hunter. Progress is saved in that browser, on that co
 | C | Companion sniffs out the trail |
 | V | Pet your companion (heals you) |
 | P or Esc | Pause |
+| H | How to play |
 
 ## Troubleshooting
 - **Slow:** the game lowers its picture size by itself. Closing other tabs or making the window smaller also helps.

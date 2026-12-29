@@ -103,9 +103,9 @@ const starRow = (n, m = 3) => `<span class="stars">${"★".repeat(n)}<i>${"★".
 function titleScreen() {
   showStage(0.0); const list = prof.players();
   screen(`<h1>WILD PLANET</h1><p class="tagline">Five planets. Five giants. One loyal friend.</p><div class="gap"></div>
-    <div class="row">${list.map((p) => `<button data-p="${p.id}">▶ ${esc(p.name)} &amp; ${esc(p.dogName)}<small>${D.rank(p)} · ★ ${D.stars(p)}</small></button>`).join("")}<button id="new" class="${list.length ? "alt" : ""}">＋ New hunter</button></div>
+    <div class="row">${list.map((p) => `<button data-p="${p.id}">▶ ${esc(p.name)} &amp; ${esc(p.dogName)}<small>${D.rank(p)} · ★ ${D.stars(p)}</small></button>`).join("")}<button id="new" class="${list.length ? "alt" : ""}">＋ New hunter</button><button id="how" class="alt">❓ How to play</button></div>
     ${list.length > 1 ? `<button id="board" class="alt">🏆 Family board</button>` : ""}<p class="tiny">Version 1.0 · progress is saved on this computer only</p>`, "title");
-  on("[data-p]", (el) => { prof.select(el.dataset.p); const p = prof.current(); pick.planet = Math.max(0, ...D.GATES.map((_, i) => (unlocked(p, i) ? i : 0))); disposeStage(); mapScreen(); }); on("#new", () => lookScreen(true)); on("#board", boardScreen);
+  on("[data-p]", (el) => { prof.select(el.dataset.p); const p = prof.current(); pick.planet = Math.max(0, ...D.GATES.map((_, i) => (unlocked(p, i) ? i : 0))); disposeStage(); mapScreen(); }); on("#new", () => lookScreen(true)); on("#board", boardScreen); on("#how", () => howScreen(titleScreen));
 }
 const swatch = (attr, id, sel, style, label) => `<button class="face ${sel ? "sel" : ""}" ${attr}="${id}"><span style="${style}"></span>${label}</button>`;
 const hex = (c) => "#" + c.toString(16).padStart(6, "0");
@@ -126,7 +126,7 @@ function lookScreen(isNew) {
     menu.querySelector(".panel").scrollTop = top; if (isNew) { $("#nm").value = nm; $("#dn").value = dn; }
     const re = () => { stage.show(draft.look, draft.coat, draft.charm); draw(); };
     on("[data-h]", (e) => { draft.look.hunter = +e.dataset.h; re(); }); on("[data-o]", (e) => { draft.look.outfit = e.dataset.o; re(); }); on("[data-c]", (e) => { draft.coat = e.dataset.c; sfx.yip(); re(); }); on("[data-x]", (e) => { draft.charm = e.dataset.x; re(); }); on("[data-l]", (e) => { draft.level = e.dataset.l; draw(); });
-    on("#back", () => { disposeStage(); isNew ? titleScreen() : mapScreen(); }); on("#go", () => { prof.create($("#nm").value.trim() || "Hunter", $("#dn").value.trim() || "Nova", draft.coat, draft.look, draft.level); pick = { planet: 0, legend: false }; disposeStage(); mapScreen(); });
+    on("#back", () => { disposeStage(); isNew ? titleScreen() : mapScreen(); }); on("#go", () => { prof.create($("#nm").value.trim() || "Hunter", $("#dn").value.trim() || "Nova", draft.coat, draft.look, draft.level); pick = { planet: 0, legend: false }; disposeStage(); howScreen(mapScreen); });
     if (!isNew) {
       const o = OUTFITS.find((x) => x.id === draft.look.outfit), c = D.CHARMS.find((x) => x.id === draft.charm), cost = (own.outfits.includes(o.id) ? 0 : o.cost) + (own.charms.includes(c.id) ? 0 : c.cost), b = $("#buy"); b.textContent = cost ? `Buy and wear 💎 ${cost}` : "Wear this"; b.disabled = cost > p.crystals;
       on("#buy", () => { p.crystals -= cost; if (!p.outfits.includes(o.id)) p.outfits.push(o.id); if (!p.charms.includes(c.id)) p.charms.push(c.id); Object.assign(p, { look: { ...draft.look }, coat: draft.coat, charm: draft.charm }); prof.save(); disposeStage(); mapScreen(); });
@@ -137,8 +137,8 @@ const unlocked = (p, i) => i === 0 || ((p.stars[`${i - 1}-9`] || 0) > 0 && D.sta
 const sKey = (pl, m, leg) => `${pl}-${m}${leg ? "L" : ""}`;
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 function dailyHunt() { let h = 7; for (const c of day()) h = (h * 31 + c.charCodeAt(0)) % 99991; const types = ["track", "cells", "nests", "safari", "night", "rescue", "alpha", "shadow", "horde"], mods = ["giants", "lowgrav", "dark", "meteors", "swift"]; return { planet: h % 5, type: types[(h >> 3) % types.length], mod: mods[(h >> 6) % mods.length], seed: h + 1, daily: true }; }
-function nav(p) { return `<div class="nav"><div class="who"><b>${esc(p.name)} &amp; ${esc(p.dogName)}</b><small>${D.rank(p)}</small></div><span>★ ${D.stars(p)} / ${D.TOTAL_STARS}</span><span>💎 ${p.crystals.toLocaleString("en")}</span><button id="n-shop">🛠 Armoury</button><button id="n-look">👕 Wardrobe</button><button id="n-troph">🏆 Trophies</button><button id="n-book">📖 Creatures</button><button id="n-more">⚙️ More</button><button id="n-home">⏏ Switch</button></div>`; }
-function navOn() { on("#n-shop", shopScreen); on("#n-look", () => lookScreen(false)); on("#n-troph", trophyScreen); on("#n-book", () => bookScreen(0)); on("#n-more", moreScreen); on("#n-home", () => { disposeStage(); titleScreen(); }); }
+function nav(p) { return `<div class="nav"><div class="who"><b>${esc(p.name)} &amp; ${esc(p.dogName)}</b><small>${D.rank(p)}</small></div><span>★ ${D.stars(p)} / ${D.TOTAL_STARS}</span><span>💎 ${p.crystals.toLocaleString("en")}</span><button id="n-shop">🛠 Armoury</button><button id="n-look">👕 Wardrobe</button><button id="n-troph">🏆 Trophies</button><button id="n-book">📖 Creatures</button><button id="n-how" class="hot">❓ How to play</button><button id="n-more">⚙️ Settings</button><button id="n-home">⏏ Switch</button></div>`; }
+function navOn() { on("#n-shop", shopScreen); on("#n-look", () => lookScreen(false)); on("#n-troph", trophyScreen); on("#n-book", () => bookScreen(0)); on("#n-more", moreScreen); on("#n-how", () => howScreen(mapScreen)); on("#n-home", () => { disposeStage(); titleScreen(); }); }
 function mapScreen() {
   const p = prof.current(); if (!p) return titleScreen(); if (!unlocked(p, pick.planet)) pick.planet = 0; showStage(0.0, pick.planet, 1.5);
   const legendOpen = (p.stars[`${pick.planet}-9`] || 0) > 0; if (!legendOpen) pick.legend = false; const dl = dailyHunt(), done = p.dailyDone === day(), M = D.CAMPAIGN, open = (m) => m === 0 || (p.stars[sKey(pick.planet, m - 1, pick.legend)] || 0) > 0;
@@ -152,7 +152,7 @@ function brief(o) {
   const T = D.TYPES[o.type], pl = PLANETS[o.planet], mod = D.MODS[o.mod || "none"], p = prof.current(), boss = o.type === "hunt"; showStage(0.24, o.planet);
   screen(`<div class="panel"><div class="big">${T.icon}</div><h2>${boss ? pl.boss : T.name}${o.legend ? " · Legend" : ""}</h2><p><b>${pl.name}</b> · ${pl.tag}</p><p>${boss ? D.CREATURES[pl.bossKey][1] + " " : ""}${T.text}</p>${mod[0] ? `<p class="mod">${mod[0]}: ${mod[1]}</p>` : ""}
     ${o.type === "endless" ? `<p>Your best: wave ${p.stats.endless || 0}. Family best: wave ${Math.max(0, ...prof.players().map((x) => x.stats.endless || 0))}</p>` : `<ul class="goals"><li>★ Complete the mission</li><li>★ ${o.type === "night" ? "Keep the core above 50%" : "Finish with at least half your health"}</li><li>★ ${T.s3}</li></ul>`}
-    <div class="row"><button id="go">Start hunt</button><button id="back" class="alt">Back</button></div></div>`, "side"); on("#go", () => start(o)); on("#back", mapScreen);
+    <div class="row"><button id="go">Start hunt</button><button id="how" class="alt">❓ How to play</button><button id="back" class="alt">Back</button></div></div>`, "side"); on("#how", () => howScreen(() => brief(o))); on("#go", () => start(o)); on("#back", mapScreen);
 }
 function shopScreen() {
   const p = prof.current(); showStage(0.0, pick.planet, 1.5);
@@ -177,12 +177,19 @@ function boardScreen() {
   const l = [...prof.players()].sort((a, b) => D.stars(b) - D.stars(a)); showStage(0, pick.planet, 1.5);
   screen(`<div class="panel"><h2>🏆 Family board</h2><table><tr><th></th><th>Hunter</th><th>Rank</th><th>Stars</th><th>Trophies</th><th>Best wave</th><th>Creatures</th></tr>${l.map((p, i) => `<tr><td>${["🥇", "🥈", "🥉"][i] || i + 1}</td><td>${esc(p.name)} &amp; ${esc(p.dogName)}</td><td>${D.rank(p)}</td><td>${D.stars(p)}</td><td>${p.trophies.length}</td><td>${p.stats.endless || 0}</td><td>${Object.values(p.book).reduce((a, b) => a + b, 0)}</td></tr>`).join("")}</table><button id="back" class="alt">Back</button></div>`); on("#back", () => (prof.current() && menu.dataset.from === "more" ? moreScreen() : titleScreen()));
 }
-const HELP = `<div class="cards help"><div class="card"><b>Move and look</b>W A S D or arrow keys: walk<br>Hold Shift: run<br>Mouse or trackpad: look (click once first)<br>Q and E, or left and right arrows: turn<br>Space: jump, hold to fly</div>
-  <div class="card"><b>Hunt</b>Click or F: shoot<br>1 to 5 or scroll: change weapon<br>R or right-click: stun<br>T: grenade<br>G: night-vision goggles</div><div class="card"><b>Companion</b>C: sniff out the trail<br>V: pet (heals you)<br>It bites, picks up crystals, and revives you once per mission</div>
-  <div class="card"><b>Tips</b>Glowing crystals are weak spots<br>Red circles: get out!<br>Jump over ground shakes<br>Run sideways from a charge<br>P or Esc: pause</div></div>`;
+const keyRow = (keys, text) => `<div class="key"><span>${keys.split(" ").map((k) => (k === "or" ? "or" : `<kbd>${k}</kbd>`)).join(" ")}</span><em>${text}</em></div>`;
+const HELP = `<div class="cards help">
+  <div class="card"><b>🏃 Move</b>${keyRow("W or ↑", "Walk forward")}${keyRow("S or ↓", "Walk back")}${keyRow("A D", "Step sideways")}${keyRow("Q E or ← →", "Turn")}${keyRow("Shift", "Hold to run")}${keyRow("Space", "Jump. Hold to fly")}</div>
+  <div class="card"><b>🎯 Fight</b>${keyRow("Mouse", "Aim (click once first)")}${keyRow("Click or F", "Shoot")}${keyRow("R", "Stun a creature")}${keyRow("T", "Throw a grenade")}${keyRow("1 2 3 4 5", "Change weapon")}${keyRow("G", "Night goggles on or off")}</div>
+  <div class="card"><b>🐶 Companion</b>${keyRow("C", "Show me the way")}${keyRow("V", "Pet it: heals you")}<p>It bites creatures, picks up crystals, and saves you once if you are knocked out.</p><b>⏸ Game</b>${keyRow("P", "Pause")}${keyRow("H", "This help")}</div></div>`;
+const STEPS = `<ol class="steps"><li><b>Pick a mission.</b> Mission 1, Track the beast, is the easiest. Read what to do, then press Start hunt.</li><li><b>Press <kbd>C</kbd>.</b> Your companion runs ahead. Follow it, and the blue arrow, to find your target.</li><li><b>Stand in the glowing trail</b> until the bar fills up.</li><li><b>Fight.</b> Put the circle on a creature and shoot. Shoot the giants' glowing crystals: that's their weak spot.</li><li><b>Dodge.</b> Leave the red circles, jump over ground shakes, and run sideways when something charges.</li><li><b>Spend your crystals 💎</b> in the Armoury and the Wardrobe. Earn stars ★ and beat each boss to reach the next planet.</li></ol>`;
+function howScreen(back) {
+  showStage(0, pick.planet, 1.5);
+  screen(`<div class="panel"><h2>❓ How to play</h2><p><b>Your goal:</b> hunt creatures with your companion, beat the giant on each planet, and save all five planets.</p>${STEPS}<h2>Keys</h2>${HELP}<div class="row sticky"><button id="back">Got it!</button></div></div>`, "wide"); on("#back", back);
+}
 function moreScreen() {
   const p = prof.current(), S = prof.settings(); showStage(0, pick.planet, 1.5); menu.dataset.from = "more";
-  screen(`<div class="panel"><h2>How to play</h2>${HELP}<h2>Settings</h2><div class="row">Difficulty ${[["easy", "🐣 Easy"], ["normal", "🐾 Normal"], ["hard", "🔥 Hard"]].map(([k, n]) => `<button class="alt ${p.level === k ? "sel" : ""}" data-l="${k}">${n}</button>`).join("")}</div>
+  screen(`<div class="panel"><h2>Settings</h2><div class="row">Difficulty ${[["easy", "🐣 Easy"], ["normal", "🐾 Normal"], ["hard", "🔥 Hard"]].map(([k, n]) => `<button class="alt ${p.level === k ? "sel" : ""}" data-l="${k}">${n}</button>`).join("")}</div>
     <div class="row"><label>Sound <input type="range" id="vol" min="0" max="1" step="0.05" value="${S.volume}"></label><label>Look speed <input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${S.sens}"></label></div><div class="row"><button id="fb" class="alt">🏆 Family board</button><button id="del" class="alt">Delete ${esc(p.name)}</button><button id="back">Back to missions</button></div></div>`, "wide");
   on("[data-l]", (e) => { p.level = e.dataset.l; prof.save(); moreScreen(); }); $("#vol").oninput = (e) => { S.volume = +e.target.value; setVolume(S.volume); prof.save(); }; $("#sens").oninput = (e) => { S.sens = +e.target.value; setSens(S.sens); prof.save(); }; on("#fb", boardScreen); on("#back", mapScreen);
   on("#del", (e) => { if (e.dataset.sure) { prof.remove(p.id); disposeStage(); titleScreen(); } else { e.dataset.sure = 1; e.textContent = `Really delete ${p.name}? All progress is lost. Click again`; } });
@@ -211,9 +218,9 @@ function endScreen(r) {
 }
 function pause(v) {
   if (!game || game.state !== "play" || v === paused) return; paused = v; pauseAudio(v); clearInput(); if (!v) { menu.innerHTML = ""; lockMouse(canvas); return; } document.exitPointerLock?.();
-  screen(`<div class="panel"><h2>Paused</h2><p>${$("#goal").textContent}</p>${HELP}<button id="res">Resume</button><button id="re" class="alt">Restart</button><button id="quit" class="alt">Leave mission</button></div>`, "wide"); on("#res", () => pause(false)); on("#re", () => { leave(); start(last_o); }); on("#quit", () => { leave(); mapScreen(); });
+  screen(`<div class="panel"><h2>Paused</h2><p>${$("#goal").textContent}</p>${HELP}<div class="row sticky"><button id="res">Resume</button><button id="re" class="alt">Restart</button><button id="quit" class="alt">Leave mission</button></div></div>`, "wide"); on("#res", () => pause(false)); on("#re", () => { leave(); start(last_o); }); on("#quit", () => { leave(); mapScreen(); });
 }
-addEventListener("keydown", (e) => { if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) pause(!paused); });
+addEventListener("keydown", (e) => { if ((e.code === "KeyP" || e.code === "Escape" || e.key === "h" || e.key === "H") && !e.repeat) pause(!paused); });
 document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement && game && game.state === "play" && !window.__noPause) pause(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
 

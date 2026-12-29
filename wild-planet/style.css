@@ -72,3 +72,9 @@ table { width: 100%; border-collapse: collapse; } td, th { padding: 8px; border-
 kbd { font: inherit; background: #eef6ff; color: #0a1024; border-radius: 6px; padding: 1px 9px; }
 #focus { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: #05070faa; cursor: pointer; } #focus b { font-size: 34px; }
 .faces.names { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } .names .face { padding: 9px 4px; font-size: 13px; }
+
+.nav button.hot { background: linear-gradient(180deg, #ffe38a, #ffc23a); color: #2a1a00; }
+.steps { text-align: left; max-width: 860px; margin: 8px auto; padding-left: 26px; line-height: 1.6; } .steps kbd { padding: 0 7px; }
+.key { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin: 5px 0; } .key em { font-style: normal; text-align: right; } .key span { white-space: nowrap; } .help .card { flex: 1 1 300px; max-width: 390px; }
+.sticky { bottom: 0; }
+#menu .sticky { z-index: 1; border-radius: 0 0 14px 14px; }
