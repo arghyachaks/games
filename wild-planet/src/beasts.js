@@ -183,3 +183,80 @@ export function makeNest(pal) {
   for (let i = 0; i < 11; i++) { const s = cone(0.12, 1.3 + (i % 3) * 0.4, mud, 0, 0); s.position.set(Math.cos(i * 0.571) * 1.45, 0, Math.sin(i * 0.571) * 1.45); s.rotation.set(Math.sin(i * 0.571) * -0.35, 0, Math.cos(i * 0.571) * 0.35); group.add(s); }
   return { group, mat, bones: {}, animate: (t) => { eggs.forEach((e, i) => (e.scale.y = 1.4 + Math.sin(t * 3 + i) * 0.09)); mat.emissiveIntensity = 0.7 + Math.sin(t * 3) * 0.35; } };
 }
+
+// ---------- pack hunter, snake, scorpion and river lurker ----------
+const COATS = {
+  hyena: { v: [0xb08a56, 0xe0c898, 0x3a2818, 0xffc23a], e: [0x9a4a2c, 0xe0a468, 0x2a120c, 0xffe23a], f: [0xb8c6d4, 0xf0f5fa, 0x46586e, 0x5ad2ff], u: [0x5a5548, 0x9a946a, 0x1c1a18, 0xff4ad0], c: [0x8a6ab8, 0xecc8f4, 0x30205c, 0xffe06a] },
+  snake: { v: [0x4f8a34, 0xe0d880, 0x1f3a18, 0xffd23a], e: [0xb8482a, 0xf0b868, 0x2e100c, 0xffe23a], f: [0x9ab8d0, 0xf4f9ff, 0x3a5878, 0x5ad2ff], u: [0x3a3a44, 0x9aa85a, 0x141418, 0x9dff3a], c: [0x6a4ab8, 0xf0b8f0, 0x24185a, 0x5af0ff] },
+  croc: { v: [0x66784a, 0xd0c890, 0x36442a, 0xffb020], e: [0x6a3226, 0xc88a58, 0x28120e, 0xffd23a], f: [0x7890a8, 0xe0ecf4, 0x34485e, 0x5ad2ff], u: [0x5c664c, 0x9aa278, 0x2c3426, 0x9dff3a], c: [0x544a8a, 0xc8a8dc, 0x221a48, 0x5af0ff] },
+  scorp: { v: [0x5a4a2c, 0x9a8450, 0x2a2214, 0x9dff3a], e: [0x4a1c18, 0xa84a2c, 0x1c0c0a, 0xff8a1a], f: [0x4a6484, 0x9ab8d0, 0x22344c, 0x5ad2ff], u: [0x2c2a34, 0x5a6a48, 0x121116, 0x9dff3a], c: [0x4a3a8c, 0xa87ad0, 0x1c1444, 0xff6af0] },
+};
+
+/** laughing pack hunter with high shoulders, a mane and spots */
+export function makeHyena(pal) {
+  const [body, belly, dark, eye] = COATS.hyena[pal.id], bones = quadBones({ h: 0.74, len: 1.02, w: 0.2, neckY: 0.98, neckZ: 0.5, headY: 1.12, headZ: 0.8, jawDrop: 0.13, tail: 0.34, tailUp: 0.02 });
+  bones.push(["earL", "head", [0.12, 1.24, 0.74]], ["earR", "head", [-0.12, 1.24, 0.74]]);
+  const c = buildCreature({ key: "hyena-" + pal.id, bones, step: 0.032, smooth: 0.11, roughness: 0.95, skin: "bigfur", blobs: [
+    B("chest", [0, 0.86, 0.38], [0, 0.82, 0.08], 0.25, 0.22, body), B("hips", [0, 0.74, -0.08], [0, 0.68, -0.4], 0.185, 0.185, body), B("neck", [0, 0.92, 0.45], [0, 1.1, 0.74], 0.19, 0.145, body),
+    B("head", [0, 1.15, 0.78], [0, 1.13, 0.84], 0.165, 0.15, body, 0.07), B("head", [0, 1.12, 0.95], [0, 1.09, 1.12], 0.09, 0.07, dark, 0.06), B("jaw", [0, 0.96, 0.84], [0, 0.945, 1.06], 0.055, 0.038, dark, 0.012),
+    B("earL", [0.12, 1.25, 0.74], [0.18, 1.37, 0.71], 0.065, 0.05, dark, 0.04), B("earR", [-0.12, 1.25, 0.74], [-0.18, 1.37, 0.71], 0.065, 0.05, dark, 0.04),
+    B("neck", [0, 1.22, 0.62], [0, 1.1, 0.4], 0.07, 0.075, dark, 0.05), B("chest", [0, 1.1, 0.38], [0, 1.0, 0.02], 0.075, 0.05, dark, 0.05),
+    B("tail1", [0, 0.72, -0.5], [0, 0.6, -0.66], 0.055, 0.06, body), B("tail2", [0, 0.6, -0.66], [0, 0.45, -0.76], 0.075, 0.05, dark), B("tail3", [0, 0.45, -0.76], [0, 0.4, -0.78], 0.04, 0.015, dark), ...quadLegs(bones, 0.12, 0.062, 0.055, body, dark)],
+    paint: (p, k) => { if (p[1] < 0.66 && Math.abs(p[0]) < 0.12) k.set(belly); else if (p[2] < 0.55 && p[1] > 0.35 && Math.sin(p[0] * 21 + p[1] * 9) * Math.sin(p[1] * 23) * Math.sin(p[2] * 19 + 1) > 0.26) k.set(dark); speckle(p, k, 0.12); } });
+  for (const s of [1, -1]) { c.attach("head", ball(0.028, glow(eye, 1.8)), [0.085 * s, 1.185, 0.93]); }
+  c.attach("head", ball(0.035, std(0x120c0a, { roughness: 0.2 }), 1.2, 0.8, 0.8), [0, 1.115, 1.175]); teeth(c, "jaw", 0.98, 0.95, 0.045, 4, 0.05, true); teeth(c, "head", 1.035, 0.97, 0.055, 3, 0.055, false);
+  return quadAnim(c, 0.74);
+}
+
+/** hooded snake that slithers, coils and strikes */
+export function makeSnake(pal) {
+  const [body, belly, dark, eye] = COATS.snake[pal.id], N = 9, bones = [["root", null, [0, 0.14, 0.75]], ["n1", "root", [0, 0.2, 1.0]], ["n2", "n1", [0, 0.52, 1.14]], ["head", "n2", [0, 0.92, 1.2]], ["jaw", "head", [0, 0.88, 1.26]]], seg = [];
+  for (let i = 0; i < N; i++) { bones.push([`s${i}`, i ? `s${i - 1}` : "root", [0, 0.14, 0.6 - i * 0.32]]); const r = (k) => 0.045 + 0.105 * Math.sin(Math.min(1, (N - k) / 5) * 1.571); seg.push(B(`s${i}`, [0, 0.14, 0.6 - i * 0.32], [0, i === N - 1 ? 0.06 : 0.13, 0.28 - i * 0.32], r(i), i === N - 1 ? 0.015 : r(i + 1), body, 0.08)); }
+  const c = buildCreature({ key: "snake-" + pal.id, bones, step: 0.028, smooth: 0.08, roughness: 0.32, skin: "scale", blobs: [...seg, B("root", [0, 0.14, 0.62], [0, 0.17, 0.98], 0.14, 0.135, body), B("n1", [0, 0.19, 1.0], [0, 0.52, 1.14], 0.13, 0.11, body), B("n2", [0, 0.52, 1.14], [0, 0.9, 1.19], 0.105, 0.085, body),
+    B("n2", [0.1, 0.62, 1.12], [0.12, 0.8, 1.13], 0.075, 0.075, body, 0.07), B("n2", [-0.1, 0.62, 1.12], [-0.12, 0.8, 1.13], 0.075, 0.075, body, 0.07), B("head", [0, 0.97, 1.21], [0, 0.94, 1.42], 0.115, 0.065, body, 0.05), B("jaw", [0, 0.87, 1.26], [0, 0.865, 1.41], 0.055, 0.04, belly, 0.03)],
+    paint: (p, k) => { if (p[2] > 1.17 && p[1] < 0.84 && p[1] > 0.3) k.set(belly); else if (p[2] < 1.0 && Math.sin(p[2] * 17 + Math.cos(p[0] * 14)) > 0.35 && p[1] > 0.1) k.set(dark); speckle(p, k, 0.12); } });
+  for (const s of [1, -1]) { c.attach("head", ball(0.026, glow(eye, 2)), [0.08 * s, 1.01, 1.31]); c.attach("head", cone(0.013, 0.09, std(0xfff4dc, { roughness: 0.2 }), Math.PI), [0.035 * s, 0.9, 1.42]); c.attach("n2", ball(0.03, glow(eye, 0.7), 1, 1.5, 0.3), [0.115 * s, 0.73, 1.055]); }
+  const tongue = c.attach("jaw", new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.006, 0.18), std(0xd8284a)), [0, 0.9, 1.5]);
+  c.animate = (t, dt, speed, mode) => {
+    const b = c.bones, run = Math.min(1, Math.abs(speed) / 3), ph = (c.phase = (c.phase || 0) + (1.2 + Math.abs(speed) * 1.7) * dt), coil = mode === "windup" ? 1 : 0; c.co = (c.co || 0) + (coil - (c.co || 0)) * Math.min(1, dt * 9);
+    for (let i = 0; i < N; i++) b[`s${i}`].rotation.y = Math.sin(ph - i * 0.85) * (0.2 + 0.3 * run) * (1 - c.co) + c.co * 0.75;
+    b.root.rotation.y = Math.sin(ph + 0.8) * 0.16 * run; b.n1.rotation.y = -b.root.rotation.y; const strike = mode === "charge" || mode === "bite" || mode === "leap";
+    b.n1.rotation.x = strike ? 0.75 : -0.12 * c.co + Math.sin(t * 1.6) * 0.05 + run * 0.12; b.n2.rotation.x = strike ? 0.35 : -0.35 * c.co; b.n2.rotation.z = mode === "dizzy" ? Math.sin(t * 5) * 0.35 : Math.sin(t * 1.3) * 0.08; b.head.rotation.x = strike ? -0.95 : 0.4 * c.co - Math.sin(t * 1.6) * 0.05;
+    b.jaw.rotation.x = strike ? 0.85 : 0.04; tongue.visible = Math.sin(t * 2.3) > 0.55; tongue.rotation.x = Math.sin(t * 24) * 0.2;
+  };
+  return c;
+}
+
+/** low, wide-jawed river creature */
+export function makeCroc(pal) {
+  const [body, belly, dark, eye] = COATS.croc[pal.id], bones = quadBones({ h: 0.4, len: 1.7, w: 0.42, neckY: 0.44, neckZ: 0.92, headY: 0.46, headZ: 1.2, jawDrop: 0.1, tail: 1.9, tailUp: -0.12 });
+  const c = buildCreature({ key: "croc-" + pal.id, bones, step: 0.042, smooth: 0.14, roughness: 0.6, skin: "scale", blobs: [
+    B("chest", [0.1, 0.44, 0.6], [0.1, 0.46, 0.1], 0.27, 0.29, body), B("chest", [-0.1, 0.44, 0.6], [-0.1, 0.46, 0.1], 0.27, 0.29, body), B("hips", [0, 0.44, 0], [0, 0.42, -0.75], 0.34, 0.26, body), B("neck", [0, 0.44, 0.8], [0, 0.46, 1.2], 0.26, 0.21, body),
+    B("head", [0, 0.53, 1.22], [0, 0.52, 1.6], 0.2, 0.11, body, 0.1), B("head", [0.05, 0.52, 1.6], [0.045, 0.52, 2.05], 0.085, 0.075, body, 0.06), B("head", [-0.05, 0.52, 1.6], [-0.045, 0.52, 2.05], 0.085, 0.075, body, 0.06), B("head", [0, 0.56, 2.07], [0, 0.56, 2.09], 0.075, 0.07, dark, 0.05), B("head", [0.12, 0.63, 1.33], [0.12, 0.64, 1.35], 0.07, 0.07, body, 0.05), B("head", [-0.12, 0.63, 1.33], [-0.12, 0.64, 1.35], 0.07, 0.07, body, 0.05),
+    B("jaw", [0, 0.27, 1.3], [0, 0.29, 2.02], 0.085, 0.06, belly, 0.01), B("tail1", [0, 0.42, -0.8], [0, 0.38, -1.75], 0.25, 0.15, body), B("tail2", [0, 0.38, -1.75], [0, 0.32, -2.4], 0.15, 0.09, body), B("tail3", [0, 0.32, -2.4], [0, 0.28, -2.85], 0.09, 0.03, dark), ...quadLegs(bones, 0.14, 0.09, 0.08, body, dark)],
+    paint: (p, k) => { if (p[1] < 0.3 && Math.abs(p[0]) < 0.3) k.set(belly); else if (Math.sin(p[2] * 7.5 + Math.sin(p[0] * 9)) > 0.5) k.set(dark); speckle(p, k, 0.3); } });
+  const plate = std(dark, { roughness: 0.55 });
+  for (let i = 0; i < 13; i++) { const z = 0.7 - i * 0.25; for (const s of z > -1.6 ? [1, -1] : [0]) c.attach(z > 0 ? "chest" : z > -0.8 ? "hips" : z > -1.75 ? "tail1" : "tail2", cone(0.07, 0.19, plate, -0.45, -0.2 * s), [0.12 * s * Math.min(1, 1.3 + z * 0.4), (z > -0.8 ? 0.71 : 0.61 + (z + 0.8) * 0.13), z]); }
+  for (const s of [1, -1]) { c.attach("head", ball(0.045, glow(eye, 1.7)), [0.15 * s, 0.66, 1.38]); c.attach("head", ball(0.014, std(0x050505), 0.6, 2, 1), [0.178 * s, 0.665, 1.41]); }
+  teeth(c, "jaw", 0.33, 1.45, 0.085, 7, 0.08, true); teeth(c, "head", 0.45, 1.48, 0.105, 7, 0.08, false);
+  quadAnim(c, 0.4); const walk = c.animate; c.animate = (t, dt, s, m) => { walk(t, dt, s, m); if (m === "windup") { c.bones.neck.rotation.x = -0.25; c.bones.jaw.rotation.x = 0.75; } if (m === "charge") { c.bones.neck.rotation.x = 0; c.bones.jaw.rotation.x = 0.35 + Math.sin(t * 22) * 0.3; } };
+  return c;
+}
+
+/** armoured stinger with claws and a glowing tail */
+export function makeScorpion(pal) {
+  const [body, belly, dark, eye] = COATS.scorp[pal.id], bones = [["root", null, [0, 0.4, 0]], ["jaw", "root", [0, 0.38, 0.5]]], blobs = [B("root", [0, 0.42, 0.4], [0, 0.44, -0.1], 0.23, 0.29, body), B("root", [0, 0.43, -0.15], [0, 0.4, -0.65], 0.27, 0.17, body)];
+  const T = [[0, 0.42, -0.7], [0, 0.6, -1.0], [0, 0.95, -1.17], [0, 1.32, -1.08], [0, 1.56, -0.78], [0, 1.6, -0.45]]; T.slice(0, 5).forEach((p, i) => { bones.push([`t${i}`, i ? `t${i - 1}` : "root", p]); blobs.push(B(`t${i}`, p, T[i + 1].map((v, k) => v + (p[k] - v) * 0.25), 0.125 - i * 0.012, 0.1 - i * 0.01, i % 2 ? belly : body, 0.035)); }); blobs.push(B("t4", [0, 1.6, -0.55], [0, 1.6, -0.45], 0.12, 0.11, dark, 0.04));
+  for (const [n, s] of [["L", 1], ["R", -1]]) { const a = [0.2 * s, 0.4, 0.45], b = [0.55 * s, 0.5, 0.7], h = [0.42 * s, 0.42, 1.1]; bones.push([`arm${n}`, "root", a], [`cl${n}`, `arm${n}`, b], [`pin${n}`, `cl${n}`, h]); blobs.push(B(`arm${n}`, a, b, 0.08, 0.085, body, 0.05), B(`cl${n}`, b, h, 0.1, 0.17, belly, 0.05), B(`cl${n}`, [0.48 * s, 0.42, 1.15], [0.42 * s, 0.41, 1.55], 0.1, 0.02, dark, 0.05), B(`pin${n}`, [0.32 * s, 0.42, 1.18], [0.3 * s, 0.41, 1.48], 0.065, 0.018, dark, 0.03)); }
+  const legs = []; for (let i = 0; i < 8; i++) { const s = i < 4 ? 1 : -1, z = 0.28 - (i % 4) * 0.2, sp = 0.35 - (i % 4) * 0.27, p = [[0.2 * s, 0.4, z], [0.62 * s, 0.68, z + sp * 0.7], [0.95 * s, 0.02, z + sp * 1.5]]; bones.push([`a${i}`, "root", p[0]], [`b${i}`, `a${i}`, p[1]]); legs.push(s); blobs.push(B(`a${i}`, p[0], p[1], 0.06, 0.048, body, 0.04), B(`b${i}`, p[1], p[2], 0.05, 0.018, dark, 0.03)); }
+  const c = buildCreature({ key: "scorp-" + pal.id, bones, blobs, step: 0.036, smooth: 0.07, roughness: 0.3, skin: "chitin", metalness: 0.1, paint: (p, k) => { if (Math.abs(p[0]) < 0.3 && p[1] > 0.45 && p[2] < 0.35 && p[2] > -0.75 && Math.sin(p[2] * 34) > 0.6) k.set(dark); speckle(p, k, 0.2); } });
+  for (const s of [1, -1]) { c.attach("root", ball(0.035, glow(eye, 2)), [0.07 * s, 0.63, 0.45]); c.attach("root", ball(0.02, glow(eye, 2)), [0.15 * s, 0.57, 0.52]); }
+  const st = cone(0.055, 0.34, glow(eye, 1.3), 2.3); c.attach("t4", st, [0, 1.56, -0.38]);
+  c.animate = (t, dt, speed, mode) => {
+    const b = c.bones, ph = (c.phase = (c.phase || 0) + Math.abs(speed) * 4 * dt), run = Math.min(1, Math.abs(speed) / 2); b.root.position.y = 0.4 + Math.sin(t * 2.4) * 0.012 - (mode === "dizzy" ? 0.16 : 0); b.root.rotation.z = mode === "dizzy" ? Math.sin(t * 6) * 0.12 : 0;
+    const w = mode === "windup" ? -0.16 : mode === "charge" ? 0.36 : Math.sin(t * 1.5) * 0.03; c.tw = (c.tw || 0) + (w - (c.tw || 0)) * Math.min(1, dt * (mode === "charge" ? 26 : 9)); for (let i = 0; i < 5; i++) { b[`t${i}`].rotation.x = c.tw * (mode === "charge" ? 1.1 : 1); b[`t${i}`].rotation.z = Math.sin(t * 1.2 - i * 0.5) * 0.03; }
+    for (const [n, s] of [["L", 1], ["R", -1]]) { b[`arm${n}`].rotation.y = s * (mode === "windup" ? 0.35 : Math.sin(t * 1.7 + s) * 0.08); b[`arm${n}`].rotation.x = mode === "windup" ? -0.35 : 0; b[`pin${n}`].rotation.y = s * -(0.15 + Math.max(0, Math.sin(t * (mode === "bite" ? 14 : 3) + s)) * 0.45); }
+    for (let i = 0; i < 8; i++) { const p = ph + ((i % 4) + (i < 4 ? 0 : 1)) * Math.PI, s = legs[i]; b[`a${i}`].rotation.y = Math.sin(p) * 0.32 * run * s; b[`a${i}`].rotation.z = s * Math.max(0, Math.cos(p)) * 0.3 * run; }
+  };
+  return c;
+}

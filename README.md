@@ -6,14 +6,14 @@ offline once downloaded.
 | Game | What it is | How to play |
 |---|---|---|
 | [🏁 Racing Stars](racing-stars/) | A 3D car racing game: World Tour, 10 cars, 5 tracks (including Tokyo and an erupting volcano), upgrades, driver gear and trophies | [Instructions](racing-stars/README.md) |
-| [🪐 Wild Planet](wild-planet/) | A 3D alien creature hunt with a dog companion: 5 planets, 50 missions, 5 giant bosses, night-vision goggles and Legend mode | [Instructions](wild-planet/README.md) |
+| [🪐 Wild Planet](wild-planet/) | A 3D alien creature hunt with a dog companion: 5 planets, 50 missions, 15 kinds of creature including 5 giant bosses, night-vision goggles, Legend mode and a family board | [Instructions](wild-planet/README.md) |
 
 ![Racing Stars](racing-stars/docs/volcano.png)
 
 ## Quick start
 1. Click the green **Code** button, then **Download ZIP**, and unzip the file.
-2. Open `games-main` → `racing-stars` and double-click **`index.html`**.
-3. Click **Start** and make your racer.
+2. Open `games-main` → `racing-stars` or `wild-planet` and double-click **`index.html`**.
+3. Click **Start** and make your racer (or hunter).
 
-Every download starts fresh. Saved racers stay in the web browser of the computer they were made on and are
+Every download starts fresh. Saved players stay in the web browser of the computer they were made on and are
 never uploaded.

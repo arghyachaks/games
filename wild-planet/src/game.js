@@ -17,6 +17,10 @@ const KINDS = {
   bat: { make: K.bat, pal: "fly", hp: 32, r: 0.6, h: 0, speed: 6, dmg: 6, drops: 1, scale: 1.2, fly: true },
   spitter: { make: K.makeSpitter, pal: "small", hp: 85, r: 0.75, h: 0.6, speed: 3.2, dmg: 9, drops: 2, scale: 1.15 },
   rammer: { make: K.makeRammer, pal: "beast", hp: 210, r: 0.95, h: 0.95, speed: 3.2, dmg: 15, drops: 4 },
+  hyena: { make: K.makeHyena, pal: "small", hp: 80, r: 0.7, h: 0.8, speed: 6.4, dmg: 9, drops: 2 },
+  snake: { make: K.makeSnake, pal: "small", hp: 70, r: 0.6, h: 0.5, speed: 4.6, dmg: 8, drops: 2, poison: 4, scale: 1.3 },
+  scorpion: { make: K.makeScorpion, pal: "small", hp: 170, r: 0.8, h: 0.55, speed: 3.6, dmg: 12, drops: 4, poison: 5, scale: 1.15 },
+  croc: { make: K.makeCroc, pal: "small", hp: 190, r: 0.95, h: 0.5, speed: 2.4, dmg: 17, drops: 4, scale: 1.1 },
   stalker: { make: K.makeStalker, pal: "small", hp: 120, r: 0.75, h: 0.9, speed: 6.2, dmg: 13, drops: 3 },
 };
 const BOSSES = [
@@ -44,17 +48,17 @@ export class Game {
     this.dog.pos.set(1.5, this.world.height(1.5, 1), 1);
     this.torch = new THREE.PointLight(0xcfe4ff, 0, 13, 1.5); this.scene.add(this.torch);
     this.flash = new THREE.PointLight(0xffffff, 0, 14, 1.6); this.scene.add(this.flash);
-    this.setup();
+    this.buildNav(); this.setup();
   }
   count(k, n = 1) { this.stats[k] = (this.stats[k] || 0) + n; }
   goal(t) { this.ui.goal(t); }
 
   // ---------- missions ----------
   spot(r0, r1, near) { // a dry, open place
-    for (let i = 0; i < 60; i++) { const a = near ? near.a + (this.R() - 0.5) * near.w : this.R() * 6.283, r = r0 + this.R() * (r1 - r0), x = Math.cos(a) * r, z = Math.sin(a) * r; if (this.world.clear(x, z, 1.6)) return Object.assign(new V(x, this.world.height(x, z), z), { a }); }
+    for (let i = 0; i < 160; i++) { const a = near && i < 90 ? near.a + (this.R() - 0.5) * near.w : this.R() * 6.283, r = r0 + this.R() * (r1 - r0), x = Math.cos(a) * r, z = Math.sin(a) * r; if (this.world.clear(x, z, 1.6) && this.reachable(x, z)) return Object.assign(new V(x, this.world.height(x, z), z), { a }); }
     return Object.assign(new V(r0, this.world.height(r0, 0), 0), { a: 0 });
   }
-  pack(at, n, kinds = this.P.kinds) { const k = kinds[Math.floor(this.R() * kinds.length)]; for (let i = 0; i < (k === "rammer" ? Math.ceil(n / 2) : n); i++) { const e = this.spawn(k, new V(at.x + Math.cos(i * 2.1) * 3, 0, at.z + Math.sin(i * 2.1) * 3)); e.calm = true; } }
+  pack(at, n, kinds = this.P.kinds) { const k = kinds[Math.floor(this.R() * kinds.length)]; for (let i = 0; i < (KINDS[k].hp > 150 ? Math.ceil(n / 2) : k === "hyena" ? n + 1 : n); i++) { const e = this.spawn(k, new V(at.x + Math.cos(i * 2.1) * 3, 0, at.z + Math.sin(i * 2.1) * 3)); e.calm = true; } }
 
   setup() {
     const T = this.type; for (let i = 0; i < 30; i++) this.dropCrystal(this.spot(10, 82));
@@ -74,7 +78,7 @@ export class Game {
     } else if (T === "rescue") {
       this.need = 3; for (let i = 0; i < 3; i++) { const p = this.spot(38, 74, { a: i * 2.09, w: 1.3 }); this.addCage(p, i); this.pack(p, 2 + Math.floor(this.pi / 2)); } this.goal("Find the 3 cages. Press C to sniff one out");
     } else if (T === "alpha") {
-      this.need = 3; const ks = this.P.kinds.filter((k) => k !== "bat"); for (let i = 0; i < 3; i++) { const p = this.spot(38, 74, { a: i * 2.09, w: 1.2 }), k = ks[(i + 1) % ks.length], e = this.spawn(k, p, { scale: 1.75, hp: k === "rammer" ? 4 : 8, dmg: 1.4 }); e.alpha = true; e.calm = true; this.crown(e); } this.goal("Defeat 3 giant alphas. Press C to track one");
+      this.need = 3; const ks = this.P.kinds.filter((k) => k !== "bat"); for (let i = 0; i < 3; i++) { const p = this.spot(38, 74, { a: i * 2.09, w: 1.2 }), k = ks[(i + 1) % ks.length], e = this.spawn(k, p, { scale: 1.75, hp: KINDS[k].hp > 150 ? 4 : 8, dmg: 1.4 }); e.alpha = true; e.calm = true; this.crown(e); } this.goal("Defeat 3 giant alphas. Press C to track one");
     } else if (T === "shadow") {
       this.need = 5; for (let i = 0; i < 5; i++) this.spawn("stalker", this.spot(28, 66, { a: i * 1.257, w: 1 })).calm = true; this.goal("Goggles on (G)! Find 5 invisible stalkers");
     } else if (T === "horde" || T === "endless") { this.wave = 0; this.waveT = 4; this.goal("Get ready…"); }
@@ -138,6 +142,27 @@ export class Game {
   }
 
   // ---------- helpers ----------
+  /** map of safe ground (2 m squares), used on the lava planet to find a way round */
+  buildNav() {
+    if (this.P.liquid.kind !== "lava") return; const n = RADIUS + 1 | 0, safe = new Uint8Array(n * n), W = this.world;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * 2 - n + 1, z = j * 2 - n + 1; if (Math.hypot(x, z) > RADIUS - 6) continue; safe[j * n + i] = [[0, 0], [0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]].every(([a, b]) => W.ground(x + a, z + b) > W.liquidY + 0.15) && !W.colliders.some((c) => c.r > 0.6 && Math.hypot(c.x - x, c.z - z) < c.r + 0.5) ? 1 : 0; }
+    this.nav = { n, safe }; this.nav.home = this.flood(0, 0);
+  }
+  cell(x, z) { const n = this.nav.n, c = (v) => clamp(Math.round((v + n - 1) / 2), 0, n - 1); return c(z) * n + c(x); }
+  flood(x, z) { // steps from every safe square to (x, z)
+    const { n, safe } = this.nav, d = new Float32Array(n * n).fill(1e9), q = [this.cell(x, z)]; d[q[0]] = 0;
+    for (let h = 0; h < q.length; h++) { const a = q[h], i = a % n, j = (a / n) | 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { if (!u && !v) continue; const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= n || J >= n) continue; const b = J * n + I; if (!safe[b] || (u && v && !(safe[j * n + I] && safe[J * n + i]))) continue; const e = d[a] + (u && v ? 1.414 : 1); if (e < d[b] - 1e-3) { d[b] = e; q.push(b); } } }
+    return d;
+  }
+  reachable(x, z) { return !this.nav || this.nav.home[this.cell(x, z)] < 1e8; }
+  openLine(ax, az, bx, bz) { const l = Math.hypot(bx - ax, bz - az), k = Math.ceil(l); for (let i = 1; i < k; i++) if (this.world.ground(ax + (bx - ax) * i / k, az + (bz - az) * i / k) < this.world.liquidY + 0.15) return false; return true; }
+  /** direction to walk from pos to goal, going around lava */
+  steer(who, pos, goal) {
+    if (!this.nav || this.openLine(pos.x, pos.z, goal.x, goal.z)) return angleTo(pos, goal); const { n } = this.nav, g = this.cell(goal.x, goal.z);
+    if (who.goalCell !== g) { who.goalCell = g; who.field = this.flood(goal.x, goal.z); }
+    let c = this.cell(pos.x, pos.z), aim = null; for (let s = 0; s < 7; s++) { const i = c % n, j = (c / n) | 0; let b = c, m = who.field[c]; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const I = i + u, J = j + v; if (I >= 0 && J >= 0 && I < n && J < n && who.field[J * n + I] < m) { m = who.field[J * n + I]; b = J * n + I; } } if (b === c) break; c = b; const q = { x: (c % n) * 2 - n + 1, z: ((c / n) | 0) * 2 - n + 1 }; if (aim && !this.openLine(pos.x, pos.z, q.x, q.z)) break; aim = q; }
+    return angleTo(pos, aim || goal);
+  }
   move(obj, dx, dz, radius) {
     let x = obj.x + dx, z = obj.z + dz;
     for (const c of this.world.colliders) { const ex = x - c.x, ez = z - c.z, min = c.r + radius; if (Math.abs(ex) > min || Math.abs(ez) > min) continue; const d = Math.hypot(ex, ez); if (d < min && d > 0.001) { x = c.x + (ex / d) * min; z = c.z + (ez / d) * min; } }
@@ -247,10 +272,16 @@ export class Game {
   updatePlayer(dt) {
     const p = this.player, inp = this.input, alive = this.state === "play" || this.won, W = WEAPONS[p.weapon];
     p.camYaw -= inp.lookX * 0.0024 + inp.turn * 2.4 * dt; p.pitch = clamp(p.pitch - inp.lookY * 0.002 + (inp.tilt || 0) * 1.3 * dt, -0.6, 0.85);
+    if (p.poison > 0) { p.poison -= dt; if (this.state === "play") p.hp = Math.max(Math.min(p.hp, 5), p.hp - 3 * dt * this.lv.dmg); if (Math.random() < dt * 9) this.spark(p.pos.clone().setY(p.pos.y + 1.2), 0x9dff3a, 1, 1.5, 0.07); }
     p.slow = Math.max(0, p.slow - dt); const deep = this.world.ground(p.pos.x, p.pos.z) < this.world.liquidY - 0.1 && p.pos.y < this.world.liquidY + 0.3, ice = this.P.liquid.kind === "ice", lava = this.P.liquid.kind === "lava";
-    if (deep && lava && alive) { if (p.hurtT <= 0) this.ui.toast("Hot! Get out of the lava!"); this.hurt(12); }
+    if (!deep && !p.air) (p.safe ||= new V()).copy(p.pos);
+    if (deep && lava && alive && p.hurtT <= 0) { // ouch: hop back towards the last safe ground
+      this.ui.toast("Hot! Stay out of the lava!"); this.hurt(8); this.spark(p.pos.clone().setY(p.pos.y + 0.3), 0xff7a2a, 16, 6, 0.12);
+      if (p.safe) { const d = p.safe.clone().sub(p.pos).setY(0), l = d.length() || 1; p.push = d.multiplyScalar(Math.min(l + 1.6, 6) / l / 0.45); p.pushT = 0.45; } p.vel.y = 6; p.air = true;
+    }
+    if (p.pushT > 0) { p.pushT -= dt; this.move(p.pos, p.push.x * dt, p.push.z * dt, 0.4); }
     let mx = alive ? inp.moveX : 0, mz = alive ? inp.moveZ : 0; const len = Math.hypot(mx, mz), speed = len ? (inp.run ? 8.7 : 5.6) * (p.slow > 0 ? 0.45 : 1) * (deep && !ice ? 0.68 : 1) : 0; if (len) { mx /= len; mz /= len; }
-    const s = Math.sin(p.camYaw), c = Math.cos(p.camYaw), wx = s * mz - c * mx, wz = c * mz + s * mx, before = p.pos.clone(); this.move(p.pos, wx * speed * dt, wz * speed * dt, 0.4);
+    const s = Math.sin(p.camYaw), c = Math.cos(p.camYaw), wx = s * mz - c * mx, wz = c * mz + s * mx, before = p.pos.clone(); if (!(p.pushT > 0)) this.move(p.pos, wx * speed * dt, wz * speed * dt, 0.4);
     p.speed = before.distanceTo(p.pos) / Math.max(dt, 1e-4); const ground = this.world.height(p.pos.x, p.pos.z), low = this.mod === "lowgrav";
     if (inp.jumpPressed && !p.air && alive) { p.vel.y = low ? 8 : 6.8; p.air = true; }
     if (inp.jump && p.air && p.fuel > 0 && p.vel.y < 3 && alive) { p.vel.y += 30 * dt; p.fuel -= dt / (0.9 + this.gear.jet * 0.4); if (Math.random() < 0.4) { sfx.jet(); this.spark(p.pos.clone().setY(p.pos.y + 0.9), 0x6fe0ff, 2, 2, 0.07); } }
@@ -266,7 +297,7 @@ export class Game {
     if (inp.weapon !== undefined && inp.weapon >= 0) this.swap(inp.weapon); if (inp.cycle) this.swap(this.owned[(this.owned.indexOf(p.weapon) + inp.cycle + this.owned.length) % this.owned.length]);
     if (alive && inp.fire && p.cool <= 0 && !p.hot) this.shoot(W); if (alive && inp.stunPressed && p.stunCool <= 0) this.stunShot(); if (alive && inp.bombPressed) this.throwBomb();
     if (inp.sniffPressed) this.sniff();
-    if (inp.actPressed && flat(p.pos, this.dog.pos) < 3) { this.dog.petT = 2.2; this.count("pets"); sfx.yip(); this.ui.toast(`${this.profile.dogName} loves you ❤️`); this.spark(this.dog.pos.clone().setY(this.dog.pos.y + 1.3), 0xff5a8a, 9, 2.5, 0.08); if (p.hp < p.max && !(this.petHeal > this.t)) { p.hp = Math.min(p.max, p.hp + 25); this.petHeal = this.t + 20; } }
+    if (inp.actPressed && flat(p.pos, this.dog.pos) < 3) { p.poison = 0; this.dog.petT = 2.2; this.count("pets"); sfx.yip(); this.ui.toast(`${this.profile.dogName} loves you ❤️`); this.spark(this.dog.pos.clone().setY(this.dog.pos.y + 1.3), 0xff5a8a, 9, 2.5, 0.08); if (p.hp < p.max && !(this.petHeal > this.t)) { p.hp = Math.min(p.max, p.hp + 25); this.petHeal = this.t + 20; } }
     this.torch.position.set(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 2.3, p.pos.z + Math.cos(p.yaw) * 1.6); this.torch.intensity = this.night * 9;
   }
   swap(i) { const p = this.player; if (i === p.weapon) return; if (!this.owned.includes(i)) { this.ui.toast(`${WEAPONS[i].name}: buy it in the armoury`); return; } p.weapon = i; p.rig.setWeapon(i); p.cool = 0.25; p.heat = 0; p.hot = false; this.profile.weapon = i; sfx.swap(); }
@@ -319,7 +350,7 @@ export class Game {
       if (d.barkT <= 0) { sfx.bark(0.7); d.barkT = 2.5; }
     } else { const spot = new V(p.pos.x - Math.sin(p.yaw) * 1.2 - Math.cos(p.yaw) * 1.5, 0, p.pos.z - Math.cos(p.yaw) * 1.2 + Math.sin(p.yaw) * 1.5), k = flat(d.pos, spot); if (k > 0.7) { goal = spot; speed = Math.min(10.5, k * 2.6); } else if (p.speed < 0.5) { mood = "sit"; face = p.pos; } }
     if (flat(d.pos, p.pos) > 30) d.pos.set(p.pos.x + 1.5, 0, p.pos.z);
-    if (goal && speed > 0.3) { d.yaw = turn(d.yaw, angleTo(d.pos, goal), dt * 9); this.move(d.pos, Math.sin(d.yaw) * speed * dt, Math.cos(d.yaw) * speed * dt, 0.3); } else { speed = 0; if (face) d.yaw = turn(d.yaw, angleTo(d.pos, face), dt * 6); }
+    if (goal && speed > 0.3) { d.yaw = turn(d.yaw, this.steer(d, d.pos, goal), dt * 9); this.move(d.pos, Math.sin(d.yaw) * speed * dt, Math.cos(d.yaw) * speed * dt, 0.3); } else { speed = 0; if (face) d.yaw = turn(d.yaw, angleTo(d.pos, face), dt * 6); }
     d.pos.y = this.world.height(d.pos.x, d.pos.z); d.rig.group.rotation.y = d.yaw; d.mood = mood; animDog(d.rig, this.t, speed, mood);
   }
   updatePups(dt) {
@@ -374,6 +405,18 @@ export class Game {
     if (e.kind === "spitter") {
       face(5); if (e.state === "aim") { mode = "spit"; if (e.stateT <= 0) { const from = this.center(e).add(new V(0, 0.3, 0)), to = new V(tgt.x, tgt.y + 1.0 + dist * 0.09, tgt.z); this.shot(from, to, 13, { color: this.P.small.accent, dmg: e.dmg, size: 0.2 * e.s, g: 3.2 }); sfx.spit(clamp(1.2 - dist / 30, 0.1, 1)); e.state = "chase"; e.cool = 2.4; } }
       else if (dist > 15) speed = e.speed * 1.3; else if (dist < 5) { speed = -e.speed * 0.8; } if (e.state !== "aim" && dist < 18 && e.cool <= 0) { e.state = "aim"; e.stateT = 0.6; }
+    } else if (e.kind === "hyena") { // circle, laugh, then rush in one at a time
+      if (e.state === "dash") { speed = 10.5; face(7); if (dist < reach + 0.2) { bite(); e.state = "chase"; e.cool = 2 + this.R() * 1.6; } else if (e.stateT <= 0) { e.state = "chase"; e.cool = 1.5; } }
+      else { const side = e.seed > 5 ? 1 : -1; e.yaw = turn(e.yaw, angleTo(e.pos, tgt) + side * clamp(1.9 - dist * 0.16, 0, 1.75), dt * 6); speed = e.speed * (dist < 8 ? 0.8 : 1.1); if (dist < 11 && e.cool <= 0 && !this.enemies.some((o) => o !== e && o.kind === "hyena" && o.state === "dash" && !o.alpha)) { e.state = "dash"; e.stateT = 1.3; } if (Math.random() < dt * 0.16) sfx.laugh(clamp(1.1 - dist / 30, 0, 1)); }
+    } else if (e.kind === "snake" || e.kind === "scorpion") { // warn, then a quick poisonous strike
+      const snake = e.kind === "snake", near = (snake ? 4.6 : 2.6) + e.r;
+      if (e.state === "windup") { mode = "windup"; face(4); if (e.stateT <= 0) { e.state = "strike"; e.stateT = snake ? 0.42 : 0.3; e.hitDone = false; sfx.swoosh(0.5); } }
+      else if (e.state === "strike") { mode = "charge"; speed = snake && dist > reach * 0.8 ? 12 : 0; if (!e.hitDone && dist < reach + (snake ? 0.25 : 1.5) && this.player.pos.y - e.pos.y < 1.3) { e.hitDone = true; const p = this.player; if (!core && p.hurtT <= 0) { p.poison = KINDS[e.kind].poison; this.ui.toast(`Poisoned! Pet ${this.profile.dogName} (V) to cure it`); } this.bite(e, core); } if (e.stateT <= 0) { e.state = "chase"; e.cool = snake ? 1.9 : 2.3; } }
+      else { e.yaw = turn(e.yaw, angleTo(e.pos, tgt) + (snake ? Math.sin(this.t * 2.6 + e.seed) * 0.55 * Math.min(1, dist / 6) : 0), dt * 5); if (dist > (e.cool <= 0 ? near * 0.85 : near)) speed = e.speed; else if (e.cool <= 0) { e.state = "windup"; e.stateT = snake ? 0.55 : 0.75; snake ? sfx.snake() : sfx.rattle(); } else if (snake) speed = -1.6; }
+    } else if (e.kind === "croc") {
+      if (e.state === "windup") { mode = "windup"; face(3); if (e.stateT <= 0) { e.state = "charge"; e.stateT = 0.8; e.hitDone = false; sfx.growl(); } }
+      else if (e.state === "charge") { mode = "charge"; speed = 11.5; if (!e.hitDone && dist < reach + 0.7 && this.player.pos.y - e.pos.y < 1.2) { this.bite(e, core); e.hitDone = true; } if (e.stateT <= 0) { e.state = "chase"; e.cool = 2.6; } }
+      else { face(1.8); if (dist > reach + 0.6) speed = e.speed; else if (e.cool <= 0) { e.state = "windup"; e.stateT = 0.5; } if (e.cool <= 0 && dist < 8.5) { e.state = "windup"; e.stateT = 0.7; sfx.growl(0.5); } }
     } else if (e.kind === "rammer") {
       if (e.state === "windup") { mode = "windup"; face(4); if (e.stateT <= 0) { e.state = "charge"; e.stateT = 1.25; e.hitDone = false; sfx.growl(0.8); } }
       else if (e.state === "charge") { mode = "charge"; speed = 12; if (Math.random() < 0.4) this.spark(e.pos.clone().setY(e.pos.y + 0.2), this.P.ground[1], 2, 3, 0.1); if (!e.hitDone && dist < reach + 0.3 && this.player.pos.y - e.pos.y < 1.4) { this.bite(e, core); e.hitDone = true; } if (e.stateT <= 0) { e.state = "chase"; e.stateT = 2.4; } }

@@ -12,10 +12,10 @@ Each child makes their own hunter. Progress is saved in that browser, on that co
 ## What's in it
 - **5 planets:** Verdania (jungle), Embera (lava canyons), Frostholm (ice moon), Umbra (dark swamp), Crystara (living crystal)
 - **50 missions** of 10 kinds, up to 3 stars each, plus **Legend mode** for a second, harder round (300 stars in all)
-- **5 giant bosses** with their own attacks, and 6 kinds of smaller creature
+- **5 giant bosses** with their own attacks, and 10 kinds of smaller creature, from laughing Cackler packs to poisonous Duskvipers
 - **5 weapons**, grenades, a stun blaster and 7 gear upgrades
 - **12 hunters**, 8 outfits, 8 companions and companion gear
-- **Daily hunt** with a twist, **Endless hunt**, 34 trophies, a creature book and a family board
+- **Daily hunt** with a twist, **Endless hunt**, 39 trophies, a creature book, and a family board that compares everyone who plays
 - Easy, Normal and Hard for each child. No blood: creatures burst into glowing light.
 
 ## Controls

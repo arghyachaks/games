@@ -2,7 +2,7 @@
 import { GEAR, stars } from "./data.js";
 const KEY = "wildplanet.v1";
 let db;
-const fresh = () => ({ crystals: 100, gear: {}, stars: {}, stats: {}, book: {}, trophies: [], weapons: ["pulse"], outfits: ["scout", "ranger", "blaze"], charms: ["none"], charm: "none", level: "normal", weapon: 0 });
+const fresh = () => ({ crystals: 100, gear: {}, stars: {}, stats: {}, book: {}, best: {}, trophies: [], weapons: ["pulse"], outfits: ["scout", "ranger", "blaze"], charms: ["none"], charm: "none", level: "normal", weapon: 0 });
 function tidy(p) {
   if (!p.stats) { // from the first playable version: 3 missions per planet
     const map = { 0: 0, 1: 4, 2: 9 }, s = {}; for (const k in p.stars || {}) { const [pl, m] = k.split("-"); s[`${pl}-${map[m]}`] = p.stars[k]; } p.stars = s;

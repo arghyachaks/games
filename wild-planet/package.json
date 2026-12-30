@@ -1,4 +1,4 @@
-{ "name": "wild-planet", "version": "1.0.0", "private": true, "type": "module",
+{ "name": "wild-planet", "version": "1.1.0", "private": true, "type": "module",
   "description": "Wild Planet - a 3D alien creature-hunting adventure for kids",
   "scripts": { "build": "node build.mjs" },
   "dependencies": { "esbuild": "^0.28.2", "three": "^0.187.0" } }

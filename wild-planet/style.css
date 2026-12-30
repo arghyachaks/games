@@ -78,3 +78,6 @@ kbd { font: inherit; background: #eef6ff; color: #0a1024; border-radius: 6px; pa
 .key { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin: 5px 0; } .key em { font-style: normal; text-align: right; } .key span { white-space: nowrap; } .help .card { flex: 1 1 300px; max-width: 390px; }
 .sticky { bottom: 0; }
 #menu .sticky { z-index: 1; border-radius: 0 0 14px 14px; }
+
+.person { flex: 1 1 260px; max-width: 380px; } .total { font-size: 28px; font-weight: 800; color: #ffd84a; } .total small { display: inline; font-size: 14px; opacity: .7; } .prow { display: grid; grid-template-columns: 78px 1fr 26px; gap: 8px; align-items: center; font-size: 13px; text-align: left; margin: 3px 0; } .prow .bar { width: 100%; } .prow em { font-style: normal; text-align: right; }
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; font-size: 11px; } .nums b { font-size: 17px; margin: 0; } .champ { flex: 1 1 150px; max-width: 200px; } .champ p { font-size: 15px; font-weight: 700; color: #ffd84a; } #menu td, #menu th { text-align: left; }
