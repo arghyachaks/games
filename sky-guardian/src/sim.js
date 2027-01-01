@@ -1,0 +1,39 @@
+// Shared by both kinds of mission: the city, its health, explosions, robots and missiles.
+import * as THREE from "three";
+import { buildCity, uniforms, rng, SIZE, P } from "./world.js"; import { FX } from "./fx.js"; import { makeEnemy, makeMissile } from "./craft.js"; import { TYPES } from "./data.js"; import { sfx } from "./audio.js";
+export const V = THREE.Vector3, clamp = THREE.MathUtils.clamp, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+export const LEVEL = { easy: { dmg: 0.5, hp: 0.75, assist: 0.05, pace: 0.85 }, normal: { dmg: 1, hp: 1, assist: 0.032, pace: 1 }, hard: { dmg: 1.5, hp: 1.25, assist: 0.018, pace: 1.12 } };
+const WHITE = new THREE.Color(1, 1, 1);
+export class Sim {
+  constructor(o, profile, ui, renderer) {
+    Object.assign(this, { o, ui, profile, up: profile.up, ci: o.city, type: o.type, mission: TYPES[o.type], mod: o.mod || "none" }); this.lv = { ...(LEVEL[profile.level] || LEVEL.normal) }; if (o.ace) { this.lv.hp *= 1.9; this.lv.dmg *= 1.5; this.lv.pace *= 1.15; } if (this.mod === "iron") this.lv.hp *= 1.6; if (this.mod === "turbo") this.lv.pace *= 1.35;
+    const T = o.type, time = this.mod === "night" ? "night" : o.time || { rings: null, recon: "night", deliver: null, siege: "sunset", shield: null, launchers: "sunset" }[T] || undefined, weather = this.mod === "fog" || T === "deliver" ? (o.city === 2 ? "snow" : "storm") : undefined;
+    this.scene = new THREE.Scene(); this.world = buildCity(o.city, { time, weather }); this.scene.add(this.world.group); this.scene.fog = this.world.fog; this.scene.environment = this.world.envMap(renderer); this.scene.environmentIntensity = [0.85, 0.8, 0.75][["day", "sunset", "night"].indexOf(this.world.time)];
+    this.fx = new FX(this.scene, this.world.night); this.camera = new THREE.PerspectiveCamera(62, 1, 0.5, 9000); this.enemies = []; this.shots = []; this.marks = []; this.t = 0; this.state = "play"; this.stats = {}; this.book = {}; this.kills = 0; this.earned = 0; this.city = 100; this.shake = 0; this.R = rng(o.seed || 77 + o.city * 100 + Object.keys(TYPES).indexOf(T) * 7); uniforms.heat.value = 0; this.thermal = false; this.h = 700;
+  }
+  count(k, n = 1) { this.stats[k] = (this.stats[k] || 0) + n; } goal(t) { this.ui.goal(t); }
+  hitCity(at, dmg, big = 1) { if (this.state !== "play") return; this.city = Math.max(0, this.city - dmg); this.fx.boom(at, 2 * big); sfx.boom(clamp(1.3 - at.distanceTo(this.camera.position) / 900, 0.25, 1)); this.fx.addFire(new V(at.x, Math.max(at.y - 2, this.world.roof(at.x, at.z)), at.z), 0.8 + big * 0.4); this.shake = Math.max(this.shake, clamp(1 - at.distanceTo(this.camera.position) / 500, 0.1, 0.8)); this.ui.cityHit(); if (this.city <= 0) this.finish(false, "The city's shields are gone. Everyone reached the shelters. Try again!"); }
+  spawn(kind, pos, x = {}) {
+    const m = makeEnemy(kind), B = { gnat: [26, 44, 3], kite: [75, 72, 4], bomber: [380, 30, 0], tank: [170, 6, 9], sam: [150, 0, 20], launcher: [300, 0, 0], radar: [200, 0, 0], boat: [330, 9, 8], brute: [420, 7, 8], ghost: [90, 70, 5] }[kind], up = 1 + this.ci * 0.16, hp = B[0] * up * this.lv.hp;
+    const e = { kind, m, pos: m.group.position, vel: new V(), hp, max: hp, speed: B[1] * this.lv.pace * (1 + this.ci * 0.03), dmg: B[2] * (1 + this.ci * 0.09), r: m.r, yaw: this.R() * 6.3, cool: 1 + this.R() * 2, burst: 0, seed: this.R() * 20, off: 0, air: ["gnat", "kite", "bomber", "ghost"].includes(kind), t: 0, ...x }; e.pos.copy(pos); m.group.rotation.order = "YXZ"; this.scene.add(m.group); this.enemies.push(e); return e;
+  }
+  center(e) { return e.part ? e.part.o.getWorldPosition(new V()) : new V(e.pos.x, e.pos.y + (e.air || e.missile ? 0 : e.kind === "brute" ? 8 : Math.min(3, e.r * 0.4)), e.pos.z); }
+  missile(kind, from, o) { const g = makeMissile(kind); g.position.copy(from); this.scene.add(g); const s = { kind, g, pos: g.position, vel: o.vel || new V(), r: 1.5, life: 12, t: 0, missile: true, max: 1, hp: 1, seed: this.R() * 9, ...o }; this.shots.push(s); return s; }
+  dropShot(s) { const i = this.shots.indexOf(s); if (i >= 0) this.shots.splice(i, 1); this.scene.remove(s.g); s.dead = true; }
+  aimMissile(s, to, dt, rate) { const want = to.clone().sub(s.pos).normalize(), dir = s.vel.clone().normalize(), a = dir.angleTo(want); if (a > 1e-3) { const ax = dir.clone().cross(want); if (ax.lengthSq() > 1e-9) dir.applyAxisAngle(ax.normalize(), Math.min(a, rate * dt)); } s.vel.copy(dir.multiplyScalar(s.speed)); }
+  orient(s) { s.g.lookAt(s.pos.clone().add(s.vel)); }
+  destroy(e, credit = true) {
+    const i = this.enemies.indexOf(e); if (i < 0) return; this.enemies.splice(i, 1); e.dead = true; const c = this.center(e), S = { gnat: 0.55, kite: 1.1, bomber: 2.6, tank: 1.5, sam: 1.6, launcher: 2.6, radar: 1.8, boat: 2.2, brute: 2.4, ghost: 1.3 }[e.kind] || 1; this.fx.boom(c, S); sfx.boom(clamp(1.1 - c.distanceTo(this.camera.position) / 600, 0.15, 1)); this.shake = Math.max(this.shake, clamp(0.5 - c.distanceTo(this.camera.position) / 300, 0, 0.5)); this.scene.remove(e.m.group); e.m.mats.forEach((m) => m.dispose());
+    if (!credit) return; this.kills++; this.book[e.kind] = (this.book[e.kind] || 0) + 1; this.earned += { gnat: 6, kite: 18, bomber: 45, tank: 20, sam: 24, launcher: 40, radar: 25, boat: 35, brute: 45, ghost: 35 }[e.kind] || 10; if (!e.air && this.mode !== "defend") this.fx.addFire(c, 0.6, 14);
+  }
+  aspect() { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); }
+  heat() { const H = this.thermal ? 1 : 0; if (uniforms.heat.value !== H) uniforms.heat.value = H; for (const e of this.enemies) if (e.kind === "ghost") { const see = this.thermal || e.flash > 0 || e.off > 0; e.seen = see; const o = see ? 1 : 0.07; if (e.op !== o) { e.op = o; e.m.mats.forEach((m) => { m.transparent = o < 1; m.opacity = o; m.depthWrite = o === 1; }); e.m.group.traverse((q) => q.isMesh && (q.castShadow = o === 1)); } } const set = (mats, e) => { for (const m of mats) { const f = e.flash > 0 ? 1 : 0; if (H) { m.emissive.copy(WHITE); m.emissiveIntensity = 1.5; } else if (f) { m.emissive.copy(WHITE); m.emissiveIntensity = 0.5; } else { const off = e.off > 0 ? 0.1 : 1; m.emissive.copy(m.userData.e); m.emissiveIntensity = m.userData.i * off; } } }; for (const e of this.enemies) { e.flash = Math.max(0, (e.flash || 0) - 0.02); const k = `${H}${e.flash > 0}${e.off > 0}`; if (e.hk !== k) { e.hk = k; set(e.m.mats, e); } } if (this.boss) { const b = this.boss; b.flash = Math.max(0, (b.flash || 0) - 0.02); const k = `${H}${b.flash > 0}`; if (b.hk !== k) { b.hk = k; set(b.m.mats, b); } } }
+  finish(won, why) { if (this.state !== "play") return; this.state = "ending"; this.won = won; this.why = why; this.endT = won ? 2.8 : 2; }
+  tail(dt) {
+    this.fx.update(dt, this.h); this.heat(); this.world.update(this.t, dt, this.camera.position, this.focus || this.camera.position); if (this.world.state.thunder) sfx.thunder(); if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 1.2); const k = this.shake * 1.3; this.camera.position.x += (Math.random() - 0.5) * k; this.camera.position.y += (Math.random() - 0.5) * k; this.camera.rotation.z += (Math.random() - 0.5) * this.shake * 0.02; }
+    this.camera.updateMatrixWorld(); if (this.state === "ending" && (this.endT -= dt) <= 0) { this.state = "over"; this.ui.end(this.result()); }
+  }
+  project(p) { const v = p.clone().project(this.camera), c = p.clone().applyMatrix4(this.camera.matrixWorldInverse); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight, front: c.z < 0, cx: c.x, cy: c.y }; }
+  dispose() { uniforms.heat.value = 0; this.scene.environment?.dispose(); this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) m.dispose(); }); }
+}
+export { SIZE, P, sfx };
