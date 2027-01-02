@@ -1,0 +1,14 @@
+// Keyboard, mouse and trackpad. Everything can be played with the keyboard; the mouse looks around and places town pieces.
+const down = new Set(), tapped = new Set(); let mx = 0, my = 0, buttons = 0, clicked = 0, wheel = 0, sens = 1, lockT = 0, mode = "play"; const cur = { x: innerWidth / 2, y: innerHeight / 2 }; export const setSens = (v) => (sens = v), setMode = (m) => (mode = m);
+const code = (e) => e.code || (/^[a-z]$/i.test(e.key) ? "Key" + e.key.toUpperCase() : /^\d$/.test(e.key) ? "Digit" + e.key : e.key === " " ? "Space" : e.key === "Shift" ? "ShiftLeft" : e.key);
+export function lockMouse(c) { if (mode !== "play") return; try { c.requestPointerLock()?.catch?.(() => {}); } catch { /* drag to look instead */ } }
+export function initInput(canvas, active) {
+  document.addEventListener("pointerlockchange", () => (lockT = performance.now()));
+  addEventListener("keydown", (e) => { if (!active() || e.target.tagName === "INPUT") return; const c = code(e); if (/^(Space|Arrow|Page|Tab)/.test(c)) e.preventDefault(); if (!e.repeat) tapped.add(c); down.add(c); }); addEventListener("keyup", (e) => down.delete(code(e))); addEventListener("blur", () => { down.clear(); buttons = 0; });
+  canvas.addEventListener("mousedown", (e) => { if (!active()) return; cur.x = e.clientX; cur.y = e.clientY; if (mode === "play" && !document.pointerLockElement) { lockMouse(canvas); buttons |= 4; return; } buttons |= 1 << e.button; clicked |= 1 << e.button; }); addEventListener("mouseup", () => (buttons = 0));
+  addEventListener("mousemove", (e) => { cur.x = e.clientX; cur.y = e.clientY; if (active() && performance.now() - lockT > 150 && (document.pointerLockElement || buttons) && Math.abs(e.movementX) + Math.abs(e.movementY) < 400) { mx += e.movementX * sens; my += e.movementY * sens; } });
+  canvas.addEventListener("wheel", (e) => { if (active()) { wheel += e.deltaY; e.preventDefault(); } }, { passive: false }); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+const k = (...c) => (c.some((x) => down.has(x)) ? 1 : 0), t = (...c) => c.some((x) => tapped.has(x));
+export function readInput() { const o = { lookX: mx, lookY: my, zoom: wheel, mx: cur.x, my: cur.y, x: k("KeyD", "ArrowRight") - k("KeyA", "ArrowLeft"), y: k("KeyW", "ArrowUp") - k("KeyS", "ArrowDown"), turn: k("KeyE") - k("KeyQ"), q: k("KeyQ"), fast: !!k("ShiftLeft", "ShiftRight"), jump: t("Space"), hold: !!k("Space"), down: !!k("KeyC", "ControlLeft"), useP: t("KeyE", "Enter"), hornP: t("KeyF"), callP: t("KeyG"), viewP: t("KeyV"), fire: !!k("Space") || !!(buttons & 1), clickP: !!(clicked & 1), rightP: !!(clicked & 4), held: !!(buttons & 1), rotP: t("KeyR"), delP: t("KeyX"), backP: t("KeyB") }; mx = my = wheel = clicked = 0; tapped.clear(); return o; }
+export function clearInput() { down.clear(); tapped.clear(); buttons = clicked = mx = my = wheel = 0; }
