@@ -1,0 +1,4 @@
+{ "name": "sky-climb", "version": "1.0.0", "private": true, "type": "module",
+  "description": "Sky Climb - a 3D obstacle tower game for kids",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "esbuild": "^0.28.2", "three": "^0.187.0" } }
